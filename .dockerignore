@@ -1,0 +1,16 @@
+# VCS / локальное окружение
+.git
+.gitignore
+node_modules
+dist
+.env
+.env.*
+
+# Документация (образу не нужна)
+*.md
+docs
+
+# Docker-файлы (образу не нужны)
+Dockerfile
+.dockerignore
+docker-compose*.yml
