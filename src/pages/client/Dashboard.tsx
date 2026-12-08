@@ -188,7 +188,7 @@ export default function ClientDashboard() {
       investment: <Briefcase size={20} />, investment_refund: <Undo2 size={20} />,
       exit_credit: <Percent size={20} />,
     };
-    return recentOps.slice(0, 8).map((op) => {
+    return recentOps.slice(0, 10).map((op) => {
       const positive = op.type === 'deposit' || op.type === 'investment_refund' || op.type === 'exit_credit';
       const color = positive ? '#10B981' : '#EF4444';
       return {
@@ -364,7 +364,7 @@ function ActivityRow({ activity, index }: { activity: ActivityItem; index: numbe
             <AnimatedList
               items={activityItems}
               theme="dark"
-              position="center"
+              position="top"
               entrance="blur"
               interval={3200}
               duration={1}
