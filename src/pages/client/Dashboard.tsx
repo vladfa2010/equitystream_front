@@ -367,15 +367,15 @@ function ActivityRow({ activity, index }: { activity: ActivityItem; index: numbe
               entrance="blur"
               interval={3200}
               duration={1}
-              initialCount={3}
-              maxItems={6}
+              initialCount={Math.max(0, activityItems.length - 2)}
+              maxItems={Math.max(activityItems.length, 1)}
               gap={12}
               radius={24}
               padding={14}
               iconSize={44}
               fade={160}
               dim={0.6}
-              height={408}
+              height={Math.max(activityItems.length, 1) * 72 + Math.max(activityItems.length - 1, 0) * 12}
             />
           </section>
         )}
