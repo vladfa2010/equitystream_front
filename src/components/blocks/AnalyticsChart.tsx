@@ -20,7 +20,7 @@ const text3 = "text-neutral-900/66 dark:text-neutral-100/66";
 const typeStatLg = "text-[40px]/[44px] font-[450] tabular-nums";
 const typeCaption = "text-[12px]/[16px] font-normal tabular-nums";
 const panel =
-  "relative flex min-w-0 flex-col overflow-hidden rounded-[var(--rb-r-lg,10px)] border border-neutral-900/10 dark:border-neutral-100/14 bg-neutral-50 text-neutral-900 dark:text-neutral-100 dark:bg-neutral-900";
+  "relative flex min-w-0 flex-col overflow-hidden rounded-[var(--rb-r-lg,10px)] border border-[rgba(255,255,255,0.08)] bg-neutral-50 text-neutral-900 dark:text-neutral-100 dark:bg-neutral-900";
 const panelBody =
   "mx-1 mb-1 flex min-w-0 flex-col overflow-hidden rounded-[var(--rb-r-sm,6px)] border border-neutral-900/8 bg-white [&:has(+*)]:mb-0 dark:border-neutral-100/8 dark:bg-neutral-950";
 const rowsRuled = "divide-y divide-neutral-900/8 dark:divide-neutral-100/8";
