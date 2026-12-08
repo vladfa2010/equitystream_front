@@ -371,38 +371,6 @@ function ActivityRow({ activity, index }: { activity: ActivityItem; index: numbe
           />
         </section>
 
-        {/* ТЗ-17/18: история операций со свободными средствами */}
-        {recentOps.length > 0 && (
-          <section className="mb-10">
-            <div className="mb-3">
-              <h3 className="text-h3" style={{ color: '#F5F5F0', marginBottom: 4 }}>Available Balance — Activity</h3>
-              <p className="text-body" style={{ color: '#8A8A93' }}>Deposits, withdrawals, deal entries and exits</p>
-            </div>
-            <div className="glass-panel" style={{ padding: '8px 20px' }}>
-              {recentOps.map((op) => {
-                const positive = op.type === 'deposit' || op.type === 'investment_refund' || op.type === 'exit_credit';
-                const labels: Record<string, string> = {
-                  deposit: 'Deposit', withdrawal: 'Withdrawal', investment: 'Deal Entry',
-                  investment_refund: 'Refund from Deal', exit_credit: 'Partial Exit',
-                };
-                return (
-                  <div key={op.id} className="flex items-center justify-between py-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                    <div>
-                      <p className="text-[14px]" style={{ color: '#F5F5F0' }}>{labels[op.type] || op.type}</p>
-                      <p className="text-caption" style={{ color: '#55555E' }}>
-                        {new Date(op.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })} · {op.note}
-                      </p>
-                    </div>
-                    <span className="text-mono-s" style={{ color: positive ? '#10B981' : '#EF4444', fontFamily: "'JetBrains Mono', monospace" }}>
-                      {positive ? '+' : '−'}{formatCurrency(op.amount)}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
         {/* Portfolio Performance Chart */}
         <motion.section
           variants={itemVariants}
@@ -497,6 +465,83 @@ function ActivityRow({ activity, index }: { activity: ActivityItem; index: numbe
           </ResponsiveContainer>
         </motion.section>
 
+        {/* My Positions */}
+        <motion.section variants={itemVariants} className="mb-10">
+          <div className="mb-6">
+            <h3 className="text-h3" style={{ color: '#F5F5F0', marginBottom: 4 }}>Your Investments</h3>
+            <p className="text-body" style={{ color: '#8A8A93' }}>Approved positions across all your deals</p>
+          </div>
+
+          {loadError ? (
+            <div
+              className="glass-panel text-center py-16"
+              style={{ borderRadius: 16 }}
+            >
+              <h4 className="text-h4" style={{ color: '#F5F5F0', marginBottom: 8 }}>Failed to load data</h4>
+              <p className="text-body" style={{ color: '#8A8A93', maxWidth: 400, margin: '0 auto' }}>
+                Unable to load your investments. Please refresh the page.
+              </p>
+            </div>
+          ) : clientDeals.length === 0 ? (
+            <div
+              className="glass-panel text-center py-16"
+              style={{ borderRadius: 16 }}
+            >
+              <img src="/empty-deals.svg" alt="No positions" className="w-32 h-32 mx-auto mb-4 opacity-40" />
+              <h4 className="text-h4" style={{ color: '#F5F5F0', marginBottom: 8 }}>No active investments</h4>
+              <p className="text-body" style={{ color: '#8A8A93', maxWidth: 400, margin: '0 auto' }}>
+                Your deals will appear here once the admin assigns you to a package.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {clientDeals.map(({ deal, investment }, i) => (
+                  <PositionCard
+                    key={deal.id}
+                    deal={deal}
+                    investment={investment}
+                    index={i}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </motion.section>
+
+        {/* ТЗ-17/18: история операций со свободными средствами */}
+        {recentOps.length > 0 && (
+          <section className="mb-10">
+            <div className="mb-3">
+              <h3 className="text-h3" style={{ color: '#F5F5F0', marginBottom: 4 }}>Available Balance — Activity</h3>
+              <p className="text-body" style={{ color: '#8A8A93' }}>Deposits, withdrawals, deal entries and exits</p>
+            </div>
+            <div className="glass-panel" style={{ padding: '8px 20px' }}>
+              {recentOps.map((op) => {
+                const positive = op.type === 'deposit' || op.type === 'investment_refund' || op.type === 'exit_credit';
+                const labels: Record<string, string> = {
+                  deposit: 'Deposit', withdrawal: 'Withdrawal', investment: 'Deal Entry',
+                  investment_refund: 'Refund from Deal', exit_credit: 'Partial Exit',
+                };
+                return (
+                  <div key={op.id} className="flex items-center justify-between py-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                    <div>
+                      <p className="text-[14px]" style={{ color: '#F5F5F0' }}>{labels[op.type] || op.type}</p>
+                      <p className="text-caption" style={{ color: '#55555E' }}>
+                        {new Date(op.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })} · {op.note}
+                      </p>
+                    </div>
+                    <span className="text-mono-s" style={{ color: positive ? '#10B981' : '#EF4444', fontFamily: "'JetBrains Mono', monospace" }}>
+                      {positive ? '+' : '−'}{formatCurrency(op.amount)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+
         {/* Reserved Deals */}
         {reservations.length > 0 && (
           <motion.section variants={itemVariants} className="mb-10">
@@ -561,49 +606,6 @@ function ActivityRow({ activity, index }: { activity: ActivityItem; index: numbe
           </motion.section>
         )}
 
-        {/* My Positions */}
-        <motion.section variants={itemVariants} className="mb-10">
-          <div className="mb-6">
-            <h3 className="text-h3" style={{ color: '#F5F5F0', marginBottom: 4 }}>Your Investments</h3>
-            <p className="text-body" style={{ color: '#8A8A93' }}>Approved positions across all your deals</p>
-          </div>
-
-          {loadError ? (
-            <div
-              className="glass-panel text-center py-16"
-              style={{ borderRadius: 16 }}
-            >
-              <h4 className="text-h4" style={{ color: '#F5F5F0', marginBottom: 8 }}>Failed to load data</h4>
-              <p className="text-body" style={{ color: '#8A8A93', maxWidth: 400, margin: '0 auto' }}>
-                Unable to load your investments. Please refresh the page.
-              </p>
-            </div>
-          ) : clientDeals.length === 0 ? (
-            <div
-              className="glass-panel text-center py-16"
-              style={{ borderRadius: 16 }}
-            >
-              <img src="/empty-deals.svg" alt="No positions" className="w-32 h-32 mx-auto mb-4 opacity-40" />
-              <h4 className="text-h4" style={{ color: '#F5F5F0', marginBottom: 8 }}>No active investments</h4>
-              <p className="text-body" style={{ color: '#8A8A93', maxWidth: 400, margin: '0 auto' }}>
-                Your deals will appear here once the admin assigns you to a package.
-              </p>
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {clientDeals.map(({ deal, investment }, i) => (
-                  <PositionCard
-                    key={deal.id}
-                    deal={deal}
-                    investment={investment}
-                    index={i}
-                  />
-                ))}
-              </div>
-            </>
-          )}
-        </motion.section>
 
         {/* Recent Materials */}
         {clientMaterials.length > 0 && (
