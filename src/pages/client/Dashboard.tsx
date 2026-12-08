@@ -145,41 +145,35 @@ export default function ClientDashboard() {
     [portfolioHistoryServer],
   );
 
-  // Hero-34: приветствие + табы четырёх метрик (ReactBits Pro, WebGL-фон)
+  // Hero-34: приветствие + табы метрик (ReactBits Pro, WebGL-фон).
+  // Заголовок баннера статичен — Portfolio Value; табы внизу — остальные три.
   const heroMetrics = useMemo<DashboardHeroMetric[]>(() => {
     const balance = serverTotals?.availableBalance ?? 0;
     const pnlPercent = totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0;
     return [
       {
-        name: 'Portfolio Value',
-        value: formatCurrency(portfolioValue),
-        status: formatCurrency(portfolioValue),
-        detail: `Total market value of your positions across ${clientDeals.length} deals.`,
-        sea: { height: 0.95, chop: 0.55, speed: 0.95, foam: 0.8 },
-      },
-      {
         name: 'Total Invested',
         value: formatCurrency(totalInvested),
         status: formatCurrency(totalInvested),
-        detail: 'Total amount you have invested across all deals.',
+        detail: `${formatCurrency(totalInvested)} invested across ${clientDeals.length} deals.`,
         sea: { height: 0.62, chop: 1.2, speed: 1.15, foam: 1.25 },
       },
       {
         name: 'Total Return',
         value: formatPercent(pnlPercent),
         status: formatPercent(pnlPercent),
-        detail: `${formatPercent(pnlPercent)} unrealized ${isProfit ? 'gain' : 'loss'} across all positions.`,
+        detail: `${formatPercent(pnlPercent)} (${isProfit ? '+' : ''}${formatCurrency(totalPnl)}) unrealized ${isProfit ? 'gain' : 'loss'} across all positions.`,
         sea: { height: 1.3, chop: 0.8, speed: 0.88, foam: 1.1 },
       },
       {
         name: 'Available Balance',
         value: formatCurrency(balance),
         status: formatCurrency(balance),
-        detail: 'Available for reinvestment.',
+        detail: `${formatCurrency(balance)} available for reinvestment.`,
         sea: { height: 2.0, chop: 1.05, speed: 0.72, foam: 2.2 },
       },
     ];
-  }, [portfolioValue, totalInvested, totalPnl, isProfit, clientDeals.length, serverTotals]);
+  }, [totalInvested, totalPnl, isProfit, clientDeals.length, serverTotals]);
 
   // Materials — приходят агрегатным эндпоинтом (документы сделок-участий)
   const clientMaterials = useMemo(() => {
@@ -267,6 +261,7 @@ function ActivityRow({ activity, index }: { activity: ActivityItem; index: numbe
         >
           <DashboardHero
             greeting={`${getGreeting()}, ${(user?.name || activeClient?.name || 'User').split(' ')[0]}`}
+            headline={{ name: 'Portfolio Value', status: formatCurrency(portfolioValue) }}
             metrics={heroMetrics}
           />
         </motion.section>

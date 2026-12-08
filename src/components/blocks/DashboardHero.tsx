@@ -26,7 +26,10 @@ export interface DashboardHeroMetric {
 export interface DashboardHeroProps {
   /** Приветствие над заголовком, напр. «Good evening, Vladislav» */
   greeting?: string;
-  /** Метрики-табы (ожидается 4); без пропса — демо-данные блока */
+  /** Статичный заголовок баннера. Если задан — не переключается табами:
+   * «{name} is {status}.», табы меняют подпись и фон. */
+  headline?: { name: string; status: string };
+  /** Метрики-табы; без пропса — демо-данные блока */
   metrics?: DashboardHeroMetric[];
   className?: string;
 }
@@ -703,7 +706,7 @@ const rise: Variants = {
   },
 };
 
-export function DashboardHero({ greeting, metrics, className }: DashboardHeroProps = {}) {
+export function DashboardHero({ greeting, headline, metrics, className }: DashboardHeroProps = {}) {
   const items = metrics ?? DEMO_METRICS;
   const reduceMotion = useReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);
@@ -780,17 +783,24 @@ export function DashboardHero({ greeting, metrics, className }: DashboardHeroPro
             variants={rise}
             className="grid items-end text-[clamp(2.6rem,5.8vw,5rem)] font-medium leading-[1] tracking-[-0.05em]"
           >
-            {items.map((item, index) => (
-              <span
-                key={item.name}
-                aria-hidden={index !== active}
-                className={`col-start-1 row-start-1 transition-opacity duration-300 ${
-                  index === active ? "opacity-100" : "opacity-0"
-                }`}
-              >
-                {item.name} is <span className="text-[#c4650a] dark:text-[#ffb04f]">{item.status}</span>.
+            {headline ? (
+              <span>
+                {headline.name} is{" "}
+                <span className="text-[#c4650a] dark:text-[#ffb04f]">{headline.status}</span>.
               </span>
-            ))}
+            ) : (
+              items.map((item, index) => (
+                <span
+                  key={item.name}
+                  aria-hidden={index !== active}
+                  className={`col-start-1 row-start-1 transition-opacity duration-300 ${
+                    index === active ? "opacity-100" : "opacity-0"
+                  }`}
+                >
+                  {item.name} is <span className="text-[#c4650a] dark:text-[#ffb04f]">{item.status}</span>.
+                </span>
+              ))
+            )}
           </motion.h1>
           <motion.p
             variants={rise}
