@@ -43,6 +43,7 @@ export interface MyDashboardDeal {
   pipelineStatus: string;
   currentPrice: number;
   dealDate: string | null;
+  coverUrl: string | null;
   // ТЗ-15: поля локапа для карточек кабинета (вычисляемые сервером)
   ipoDate: string | null;
   lockupMonths: number | null;

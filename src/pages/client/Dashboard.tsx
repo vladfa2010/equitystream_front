@@ -136,6 +136,7 @@ export default function ClientDashboard() {
             pipelineStatus: x.pipelineStatus,
             currentPrice: x.currentPrice,
             dealDate: x.dealDate,
+            coverUrl: x.coverUrl,
             // ТЗ-15: поля локапа для PositionCard (серверные значения)
             ipoDate: x.ipoDate,
             lockupMonths: x.lockupMonths,

@@ -7,13 +7,15 @@
 export const API_URL = import.meta.env.VITE_API_URL || '/api/v1';
 
 export async function apiFetch(endpoint: string, options: RequestInit = {}): Promise<Response> {
+  const headers: Record<string, string> = { ...(options.headers as Record<string, string>) };
+  // FormData/multipart: браузер сам ставит Content-Type с boundary — не трогаем
+  if (!(options.body instanceof FormData) && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
   const res = await fetch(`${API_URL}${endpoint}`, {
     ...options,
     credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
+    headers,
   });
 
   if (res.status === 401 && !endpoint.startsWith('/auth/')) {

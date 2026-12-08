@@ -162,6 +162,21 @@ export default function ClientDealView() {
         </motion.button>
 
         {/* Deal Header */}
+        {deal.coverUrl && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: easeExpo }}
+            className="relative w-full h-44 rounded-2xl overflow-hidden mb-8"
+            style={{ border: '1px solid rgba(255,255,255,0.08)' }}
+          >
+            <img src={dealsApi.coverUrl(deal.id, String(deal.updatedAt))} alt="" className="absolute inset-0 w-full h-full object-cover" />
+            <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(10,10,15,0.05) 0%, rgba(10,10,15,0.55) 100%)' }} />
+            <span className="absolute bottom-3 left-4 px-2.5 py-1 rounded-lg text-[12px] font-bold" style={{ background: 'rgba(10,10,15,0.55)', color: '#F5F5F0', fontFamily: "'JetBrains Mono', monospace" }}>
+              {deal.ticker}
+            </span>
+          </motion.div>
+        )}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}

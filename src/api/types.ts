@@ -42,6 +42,7 @@ export interface CreateDealRequest {
   website?: string;
   founder?: string;
   logoUrl?: string;
+  coverUrl?: string;
   managementFeePercent?: number;
   targetPrice?: number;
   timeHorizon?: string; // ISO date
@@ -68,6 +69,7 @@ export interface CreateDealPayload {
   website?: string;
   founder?: string;
   logoUrl?: string;
+  coverUrl?: string;
   managementFeePercent?: number;
   targetPrice?: number;
   timeHorizon?: string;
@@ -90,6 +92,7 @@ export interface DealResponse {
   website: string | null;
   founder: string | null;
   logoUrl: string | null;
+  coverUrl: string | null;
   managementFeePercent: number | null;
   targetPrice: number | null;
   timeHorizon: string | null;

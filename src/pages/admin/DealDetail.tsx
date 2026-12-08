@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft, TrendingUp, TrendingDown, Users, Loader2,
-  Pencil, Trash2, X, Plus, CheckCircle2, Crown, ShieldCheck, ShieldOff, ChevronRight,
+  Pencil, Trash2, X, Plus, CheckCircle2, Crown, ShieldCheck, ShieldOff, ChevronRight, Upload,
 } from 'lucide-react';
 import Layout from '@/components/Layout';
 import InstrumentSearchInput from '@/components/admin/InstrumentSearchInput';
@@ -87,6 +87,11 @@ export default function DealDetail() {
   /* edit modal state */
   const [showEdit, setShowEdit] = useState(false);
   const [editForm, setEditForm] = useState<Partial<DealResponse>>({});
+  // Обложка (карточка) сделки: файл грузится сразу, ключ кладётся в editForm.coverUrl
+  const coverInputRef = useRef<HTMLInputElement>(null);
+  const [coverUploading, setCoverUploading] = useState(false);
+  const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null);
+  const [coverError, setCoverError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   /* delete deal modal */
@@ -257,6 +262,39 @@ export default function DealDetail() {
     }
   };
 
+  /* ────────── cover image (edit modal) ────────── */
+  const handleCoverChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setCoverUploading(true);
+    try {
+      const { url } = await dealsApi.uploadCover(file);
+      setEditForm(prev => ({ ...prev, coverUrl: url }));
+      setCoverPreviewUrl(prev => {
+        if (prev) URL.revokeObjectURL(prev);
+        return URL.createObjectURL(file);
+      });
+      setCoverError(null);
+    } catch (err: any) {
+      // Inline-ошибка под блоком — как в DealEditor (единый голос UI, без alert)
+      setCoverError(err?.message || 'Cover upload failed.');
+    } finally {
+      setCoverUploading(false);
+    }
+  };
+
+  const clearCover = () => {
+    // Подтверждение + честная семантика: применится только после Save Changes
+    if (!window.confirm('Remove the card image? The change is applied when you save the deal.')) return;
+    setCoverError(null);
+    setEditForm(prev => ({ ...prev, coverUrl: null }));
+    setCoverPreviewUrl(prev => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+  };
+
   /* ────────── open edit modal ────────── */
   const openEdit = () => {
     if (!deal) return;
@@ -281,7 +319,14 @@ export default function DealDetail() {
       // ТЗ-199: привязка к инструменту Finam
       finamSymbol: deal.finamSymbol,
       isin: deal.isin,
+      // Обложка (карточка) сделки
+      coverUrl: deal.coverUrl,
     });
+    setCoverPreviewUrl(prev => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+    setCoverError(null);
     setEditParticipants((deal.investments || []).map((inv: any) => ({
       investmentId: inv.id,
       userId: inv.userId,
@@ -542,6 +587,21 @@ export default function DealDetail() {
   return (
     <Layout role="admin">
       <div className="max-w-7xl mx-auto px-6 py-8">
+        {/* ═══════ COVER BANNER ═══════ */}
+        {deal.coverUrl && (
+          <div className="relative w-full h-44 rounded-2xl overflow-hidden mb-8" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>
+            <img
+              src={dealsApi.coverUrl(deal.id, String(deal.updatedAt))}
+              alt=""
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+            <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(10,10,15,0.05) 0%, rgba(10,10,15,0.55) 100%)' }} />
+            <span className="absolute bottom-3 left-4 px-2.5 py-1 rounded-lg text-[12px] font-bold" style={{ background: 'rgba(10,10,15,0.55)', color: '#F5F5F0', fontFamily: 'JetBrains Mono, monospace' }}>
+              {deal.ticker}
+            </span>
+          </div>
+        )}
+
         {/* ═══════ HEADER ═══════ */}
         <div className="flex items-center gap-4 mb-8">
           <button onClick={() => navigate('/admin/deals')} className="p-2 rounded-lg" style={{ background: 'rgba(255,255,255,0.05)' }}>
@@ -1226,6 +1286,46 @@ export default function DealDetail() {
                   <div className="grid grid-cols-2 gap-3">
                     <div className="col-span-2"><label className="text-xs mb-1 block" style={{ color: '#8A8A93' }}>Website</label><input type="url" value={editForm.website || ''} onChange={e => setEditForm({ ...editForm, website: e.target.value || null })} style={inpBase} {...inpFocus} /></div>
                     <div className="col-span-2"><label className="text-xs mb-1 block" style={{ color: '#8A8A93' }}>Founder(s)</label><input type="text" value={editForm.founder || ''} onChange={e => setEditForm({ ...editForm, founder: e.target.value || null })} style={inpBase} {...inpFocus} /></div>
+                    {/* Обложка (карточка) сделки: загружается сразу, ключ в coverUrl; клиенты увидят новую картинку после сохранения */}
+                    <div className="col-span-2">
+                      <label className="text-xs mb-1 block" style={{ color: '#8A8A93' }}>Card Image <span style={{ color: '#55555E' }}>(background of the deal card, visible to clients; replacing updates it for clients when you save)</span></label>
+                      <div className="flex items-center gap-3">
+                        {(coverPreviewUrl || editForm.coverUrl) && (
+                          <div className="w-24 h-14 rounded-lg overflow-hidden flex-shrink-0" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>
+                            <img
+                              src={coverPreviewUrl || dealsApi.coverUrl(deal.id, String(deal.updatedAt))}
+                              alt=""
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => coverInputRef.current?.click()}
+                          disabled={coverUploading}
+                          className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold disabled:opacity-50"
+                          style={{ background: 'rgba(255,255,255,0.05)', color: '#8A8A93', border: '1px dashed rgba(255,255,255,0.15)' }}
+                        >
+                          {coverUploading ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
+                          {coverUploading ? 'Uploading…' : editForm.coverUrl ? 'Change' : 'Upload'}
+                        </button>
+                        {(editForm.coverUrl || coverPreviewUrl) && (
+                          <button type="button" onClick={clearCover} className="px-3 py-2 rounded-lg text-xs font-semibold" style={{ color: '#EF4444', border: '1px dashed rgba(239,68,68,0.3)' }}>
+                            Remove
+                          </button>
+                        )}
+                        <input ref={coverInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleCoverChange} className="hidden" />
+                      </div>
+                      {coverError && (
+                        <p className="text-xs mt-2" style={{ color: '#EF4444' }}>{coverError}</p>
+                      )}
+                      {editForm.coverUrl && !coverUploading && !coverError && (
+                        <p className="text-xs mt-2 flex items-center gap-1.5" style={{ color: '#10B981' }}>
+                          <CheckCircle2 size={12} />
+                          {coverPreviewUrl ? 'New image uploaded — clients will see it after you save.' : 'Image uploaded.'}
+                        </p>
+                      )}
+                    </div>
                     <div className="col-span-2"><label className="text-xs mb-1 block" style={{ color: '#8A8A93' }}>Admin Notes <span style={{ color: '#55555E' }}>(visible to admins only)</span></label><textarea value={editForm.adminNotes || ''} onChange={e => setEditForm({ ...editForm, adminNotes: e.target.value || null })} rows={4} placeholder="Important notes about this deal..." style={inpBase} {...inpFocus} /></div>
                   </div>
                 </div>
@@ -1335,7 +1435,7 @@ export default function DealDetail() {
 
                 <div className="flex gap-3 pt-2">
                   <button onClick={() => setShowEdit(false)} className="flex-1 py-2.5 rounded-xl text-sm font-medium" style={{ background: 'rgba(255,255,255,0.05)', color: '#F5F5F0', border: '1px solid rgba(255,255,255,0.08)' }}>Cancel</button>
-                  <button onClick={handleSaveEdit} disabled={saving || !editForm.companyName || !editForm.ticker} className="flex-[2] py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2" style={{ background: 'linear-gradient(135deg, #B8A14E, #C9B25F)', color: '#0A0A0F', opacity: saving ? 0.5 : 1 }}>{saving && <Loader2 size={14} className="animate-spin" />}{saving ? 'Saving...' : 'Save Changes'}</button>
+                  <button onClick={handleSaveEdit} disabled={saving || coverUploading || !editForm.companyName || !editForm.ticker} title={coverUploading ? 'Wait for the card image upload to finish' : undefined} className="flex-[2] py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2" style={{ background: 'linear-gradient(135deg, #B8A14E, #C9B25F)', color: '#0A0A0F', opacity: saving || coverUploading ? 0.5 : 1 }}>{saving && <Loader2 size={14} className="animate-spin" />}{saving ? 'Saving...' : coverUploading ? 'Uploading image...' : 'Save Changes'}</button>
                 </div>
               </div>
             </motion.div>

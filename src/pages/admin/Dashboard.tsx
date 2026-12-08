@@ -195,6 +195,13 @@ function DealCard({ deal, index, allClients, onDeleted }: { deal: DealResponse; 
     <motion.div
       variants={fadeUp}
       className="glass-panel p-5 glass-panel-hover cursor-pointer relative group"
+      style={deal.coverUrl ? {
+        // Обложка (карточка) сделки фоном; градиент сверху держит текст читаемым.
+        // ?t=updatedAt — bust при смене картинки (в X-Accel-режиме Cache-Control 1h)
+        backgroundImage: `linear-gradient(180deg, rgba(10,10,15,0.60) 0%, rgba(10,10,15,0.88) 100%), url(${dealsApi.coverUrl(deal.id, String(deal.updatedAt))})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      } : undefined}
       onClick={() => navigate(`/admin/deals/${deal.id}`)}
     >
       {/* Shine effect */}

@@ -7,7 +7,7 @@ import type {
   CreateReservationRequest,
   CreateOrderRequest,
 } from '../types';
-import { apiFetch, extractErrorMessage } from '../http';
+import { apiFetch, extractErrorMessage, API_URL } from '../http';
 
 // ТЗ-14: рыночные данные (провайдер за интерфейсом, ключ только на сервере)
 export interface DealMarketResponse {
@@ -81,6 +81,31 @@ export const dealsApi = {
     });
     return unwrap<DealResponse>(res);
   },
+
+  /**
+   * Загрузка обложки (карточки) сделки — только админ. Файл грузится сразу,
+   * сделка ещё не нужна (работает в черновике редактора). Вернувшийся ключ
+   * кладётся в coverUrl при создании/сохранении сделки. signal — отмена.
+   */
+  uploadCover: async (file: File, signal?: AbortSignal): Promise<{ url: string }> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await apiFetch('/deals/cover-image', {
+      method: 'POST',
+      // FormData: apiFetch НЕ ставит Content-Type — браузер сам добавит boundary
+      body: formData,
+      signal,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: 'Upload failed' }));
+      throw new Error(extractErrorMessage(err, res.status));
+    }
+    return unwrap<{ url: string }>(res);
+  },
+
+  /** URL отдачи обложки сделки (авторизованный эндпоинт, 302/signed). */
+  coverUrl: (dealId: string, cacheBust?: string): string =>
+    `${API_URL}/deals/${dealId}/cover${cacheBust ? `?t=${encodeURIComponent(cacheBust)}` : ''}`,
 
   delete: async (id: string): Promise<{ success: boolean }> => {
     const res = await fetchWithAuth(`/deals/${id}`, {

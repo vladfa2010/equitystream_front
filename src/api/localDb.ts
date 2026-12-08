@@ -154,6 +154,7 @@ export function createDealLocal(data: CreateDealRequest): DealResponse {
     website: data.website || null,
     founder: data.founder || null,
     logoUrl: data.logoUrl || null,
+    coverUrl: (data as CreateDealRequest & { coverUrl?: string }).coverUrl || null,
     managementFeePercent: data.managementFeePercent || null,
     targetPrice: data.targetPrice || null,
     timeHorizon: data.timeHorizon || null,

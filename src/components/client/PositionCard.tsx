@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { TrendingUp, TrendingDown, ArrowRight, Lock } from 'lucide-react';
 import type { Deal } from '@/data/mockData';
 import { formatCurrency, formatPercent } from '@/data/mockData';
+import { dealsApi } from '@/api';
 import Sparkline from './Sparkline';
 
 // ТЗ-15: поля локапа приезжают с бэкенда (mapToResponse → computeLockup);
@@ -13,6 +14,8 @@ type DealWithLockup = Deal & {
   lockupEndDate?: string | null;
   lockupDaysRemaining?: number | null;
   lockupExpired?: boolean;
+  /** Обложка (карточка) сделки — ключ uploads/... */
+  coverUrl?: string | null;
 };
 
 interface PositionCardProps {
@@ -76,6 +79,14 @@ export default function PositionCard({ deal, investment, index = 0 }: PositionCa
         padding: 24,
         boxShadow: 'var(--glass-shadow)',
         transition: 'border-color 0.3s, box-shadow 0.3s, transform 0.3s',
+        // Обложка сделки фоном; градиент держит текст читаемым
+        ...(deal.coverUrl
+          ? {
+              backgroundImage: `linear-gradient(180deg, rgba(10,10,15,0.62) 0%, rgba(10,10,15,0.88) 100%), url(${dealsApi.coverUrl(deal.id)})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+            }
+          : null),
       }}
     >
       {/* Top row: ticker + status */}

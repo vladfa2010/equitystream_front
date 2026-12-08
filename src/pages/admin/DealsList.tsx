@@ -257,7 +257,12 @@ export default function DealsList() {
                 >
                   {/* Company */}
                   <div className="col-span-2 flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold" style={{ background: 'rgba(184,161,78,0.15)', color: '#B8A14E' }}>
+                    {deal.coverUrl && (
+                      <div className="w-16 h-10 rounded-lg overflow-hidden flex-shrink-0" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>
+                        <img src={dealsApi.coverUrl(deal.id)} alt="" className="w-full h-full object-cover" loading="lazy" />
+                      </div>
+                    )}
+                    <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold flex-shrink-0" style={{ background: 'rgba(184,161,78,0.15)', color: '#B8A14E' }}>
                       {deal.ticker.slice(0, 2)}
                     </div>
                     <div>

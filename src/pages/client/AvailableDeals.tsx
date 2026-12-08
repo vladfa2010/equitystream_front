@@ -169,6 +169,13 @@ export default function AvailableDeals() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.4, delay: i * 0.08, ease: easeExpo }}
                   className="glass-panel p-5 glass-panel-hover cursor-pointer"
+                  style={deal.coverUrl ? {
+                    // Обложка сделки фоном; градиент держит текст читаемым.
+                    // ?t=updatedAt — bust при смене картинки (в X-Accel-режиме Cache-Control 1h)
+                    backgroundImage: `linear-gradient(180deg, rgba(10,10,15,0.60) 0%, rgba(10,10,15,0.88) 100%), url(${dealsApi.coverUrl(deal.id, String(deal.updatedAt))})`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                  } : undefined}
                   onClick={() => { setSelectedDeal(deal); setInvestAmount(''); setIsLead(false); }}
                 >
                   {/* Top: ticker + status */}

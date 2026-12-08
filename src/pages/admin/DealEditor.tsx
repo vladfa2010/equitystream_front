@@ -33,7 +33,14 @@ interface CompanyForm {
   marketCap: string;
   website: string;
   founders: string;
-  logoPreview: string | null;
+  /** Логотип — внешний URL (колонка logo_url varchar(500) хранит только URL). */
+  logoUrl: string;
+  /** Обложка (карточка) сделки — ключ uploads/... из POST /deals/cover-image. */
+  coverUrl: string | null;
+  /** Локальный blob-URL выбранного файла для превью до создания сделки. */
+  coverObjectUrl: string | null;
+  /** Идёт загрузка обложки — родитель блокирует Next/Create, чтобы не было сиротских файлов. */
+  coverUploading: boolean;
   managementFee: string;
   targetPrice: string;
   timeHorizon: string;
@@ -75,6 +82,9 @@ const INPUT_STYLE = {
   color: '#F5F5F0',
   fontFamily: 'Inter, system-ui, sans-serif',
 };
+
+/** Общий лимит upload-конвейера (MAX_FILE_SIZE на бэке) — проверяем до отправки */
+const MAX_COVER_BYTES = 50 * 1024 * 1024;
 
 // =============================================================================
 // MOCK "FETCH DATA" DATA
@@ -154,7 +164,10 @@ interface Step1Props {
 }
 
 function Step1CompanyInfo({ form, setForm, errors, setErrors }: Step1Props) {
-  const fileRef = useRef<HTMLInputElement>(null);
+  const coverFileRef = useRef<HTMLInputElement>(null);
+  const coverAbortRef = useRef<AbortController | null>(null);
+  const [coverError, setCoverError] = useState<string | null>(null);
+  const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
 
   const shareQuantity = useMemo(() => {
     const vol = parseNum(form.totalVolume);
@@ -177,18 +190,60 @@ function Step1CompanyInfo({ form, setForm, errors, setErrors }: Step1Props) {
     }
   }, [form.ticker, setForm]);
 
-  const handleLogoUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+  /**
+   * Обложка (карточка) сделки: файл грузится сразу при выборе — сделка ещё
+   * не создана (черновик). Сервер режет до 1600px и отдаёт ключ uploads/...;
+   * в форме держим и ключ (уходит в create), и blob-URL для превью.
+   */
+  const handleCoverUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (ev) => updateField('logoPreview', ev.target?.result as string);
-      reader.readAsDataURL(file);
+    e.target.value = ''; // повторный выбор того же файла снова даст onChange
+    if (!file || form.coverUploading) return;
+    // Клиентская проверка размера — не гоняем десятки мегабайт ради 413
+    if (file.size > MAX_COVER_BYTES) {
+      setCoverError('File is too large (max 50 MB).');
+      return;
     }
-  }, [updateField]);
+    setCoverError(null);
+    const controller = new AbortController();
+    coverAbortRef.current = controller;
+    setForm(prev => ({ ...prev, coverUploading: true }));
+    try {
+      const { url } = await dealsApi.uploadCover(file, controller.signal);
+      const objectUrl = URL.createObjectURL(file);
+      setForm(prev => {
+        if (prev.coverObjectUrl) URL.revokeObjectURL(prev.coverObjectUrl);
+        return { ...prev, coverUrl: url, coverObjectUrl: objectUrl, coverUploading: false };
+      });
+    } catch (err) {
+      setCoverError(
+        (err as Error)?.name === 'AbortError'
+          ? 'Upload cancelled.'
+          : err instanceof Error ? err.message : 'Cover upload failed',
+      );
+      setForm(prev => ({ ...prev, coverUploading: false }));
+    } finally {
+      coverAbortRef.current = null;
+    }
+  }, [form.coverUploading, setForm]);
 
-  const logoUrl = form.logoPreview || (form.ticker ? getLogoFromTicker(form.ticker) : null);
+  const cancelCoverUpload = useCallback(() => {
+    coverAbortRef.current?.abort();
+  }, []);
+
+  const clearCover = useCallback(() => {
+    setCoverError(null);
+    setShowRemoveConfirm(false);
+    setForm(prev => {
+      if (prev.coverObjectUrl) URL.revokeObjectURL(prev.coverObjectUrl);
+      return { ...prev, coverUrl: null, coverObjectUrl: null };
+    });
+  }, [setForm]);
+
+  const logoUrl = form.logoUrl || (form.ticker ? getLogoFromTicker(form.ticker) : null);
 
   return (
+    <>
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* Form Fields */}
       <div className="lg:col-span-2 space-y-5">
@@ -504,8 +559,8 @@ function Step1CompanyInfo({ form, setForm, errors, setErrors }: Step1Props) {
           </div>
         </FormField>
 
-        {/* Logo Upload */}
-        <FormField label="Company Logo">
+        {/* Company Logo — внешний URL (хранится как есть в logo_url) */}
+        <FormField label="Company Logo" hint="Paste an image URL. Without it the card shows a ticker-letter placeholder.">
           <div className="flex items-center gap-4">
             {logoUrl && (
               <motion.img
@@ -513,21 +568,88 @@ function Step1CompanyInfo({ form, setForm, errors, setErrors }: Step1Props) {
                 animate={{ scale: 1, opacity: 1 }}
                 src={logoUrl}
                 alt="Logo"
-                className="w-14 h-14 rounded-xl object-cover"
+                className="w-14 h-14 rounded-xl object-cover flex-shrink-0"
                 style={{ border: '1px solid rgba(255,255,255,0.08)' }}
               />
             )}
-            <button
-              onClick={() => fileRef.current?.click()}
-              className="px-4 py-2.5 text-[13px] font-medium rounded-xl transition-all duration-200 flex items-center gap-2"
-              style={{ background: 'rgba(255,255,255,0.05)', color: '#8A8A93', border: '1px dashed rgba(255,255,255,0.15)' }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(184,161,78,0.4)'; e.currentTarget.style.color = '#B8A14E'; }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.15)'; e.currentTarget.style.color = '#8A8A93'; }}
+            <input
+              type="url"
+              value={form.logoUrl}
+              onChange={e => updateField('logoUrl', e.target.value)}
+              placeholder="https://example.com/logo.png"
+              className="flex-1 min-w-0 text-[14px] px-4 py-3 outline-none transition-all duration-200"
+              style={INPUT_STYLE}
+              onFocus={e => { e.target.style.borderColor = '#B8A14E'; }}
+              onBlur={e => { e.target.style.borderColor = 'rgba(255,255,255,0.08)'; }}
+            />
+          </div>
+        </FormField>
+
+        {/* Deal Card Image (cover) — загружается на сервер сразу при выборе */}
+        <FormField
+          label="Deal Card Image (optional)"
+          hint="Background of the deal card, visible to admins and clients. JPG, PNG, WebP or GIF up to 50 MB — resized to max 1600px and optimized on the server (animated GIFs become a still). Uploaded right away and attached when you create the deal."
+          error={coverError ?? undefined}
+        >
+          <div>
+            <div
+              className="relative w-full rounded-xl overflow-hidden mb-3 flex items-center justify-center"
+              style={{
+                height: 148,
+                background: 'rgba(255,255,255,0.04)',
+                border: '1px dashed rgba(255,255,255,0.15)',
+              }}
             >
-              <Upload size={14} />
-              {form.logoPreview ? 'Change Logo' : 'Upload Logo'}
-            </button>
-            <input ref={fileRef} type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
+              {form.coverObjectUrl ? (
+                <>
+                  <img src={form.coverObjectUrl} alt="Deal cover" className="absolute inset-0 w-full h-full object-cover" />
+                  <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(10,10,14,0.05) 0%, rgba(10,10,14,0.55) 100%)' }} />
+                  <span className="relative text-[12px] font-medium px-2.5 py-1 rounded-lg" style={{ background: 'rgba(10,10,14,0.55)', color: '#F5F5F0', fontFamily: 'JetBrains Mono, monospace' }}>
+                    {form.ticker || 'TICKER'}
+                  </span>
+                </>
+              ) : (
+                <span className="text-[12px]" style={{ color: '#55555E' }}>No card image — the card uses the default style</span>
+              )}
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => coverFileRef.current?.click()}
+                disabled={form.coverUploading}
+                className="px-4 py-2.5 text-[13px] font-medium rounded-xl transition-all duration-200 flex items-center gap-2 disabled:opacity-60"
+                style={{ background: 'rgba(255,255,255,0.05)', color: form.coverUploading ? '#B8A14E' : '#8A8A93', border: '1px dashed rgba(255,255,255,0.15)' }}
+                onMouseEnter={e => { if (!form.coverUploading) { e.currentTarget.style.borderColor = 'rgba(184,161,78,0.4)'; e.currentTarget.style.color = '#B8A14E'; } }}
+                onMouseLeave={e => { if (!form.coverUploading) { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.15)'; e.currentTarget.style.color = '#8A8A93'; } }}
+              >
+                {form.coverUploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                {form.coverUploading ? 'Uploading…' : form.coverUrl ? 'Change Image' : 'Upload Image'}
+              </button>
+              {form.coverUploading && (
+                <button
+                  onClick={cancelCoverUpload}
+                  className="px-4 py-2.5 text-[13px] font-medium rounded-xl transition-colors"
+                  style={{ color: '#8A8A93', border: '1px dashed rgba(255,255,255,0.15)' }}
+                >
+                  Cancel
+                </button>
+              )}
+              {form.coverUrl && !form.coverUploading && (
+                <button
+                  onClick={() => setShowRemoveConfirm(true)}
+                  className="px-4 py-2.5 text-[13px] font-medium rounded-xl transition-colors"
+                  style={{ color: '#EF4444', border: '1px dashed rgba(239,68,68,0.3)' }}
+                >
+                  Remove
+                </button>
+              )}
+              <input ref={coverFileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleCoverUpload} disabled={form.coverUploading} className="hidden" />
+            </div>
+            {form.coverUrl && !form.coverUploading && (
+              <p className="mt-2 text-[12px] flex items-center gap-1.5" style={{ color: '#10B981' }}>
+                <CheckCircle2 size={13} />
+                Image uploaded — it will be attached when you create the deal.
+              </p>
+            )}
           </div>
         </FormField>
       </div>
@@ -581,6 +703,19 @@ function Step1CompanyInfo({ form, setForm, errors, setErrors }: Step1Props) {
         </div>
       </div>
     </div>
+
+    {/* Подтверждение снятия обложки: файл уже на сервере — объясняем семантику */}
+    {showRemoveConfirm && (
+      <ConfirmModal
+        title="Remove the card image?"
+        message="The uploaded image will be detached from the deal. You can upload another one before creating the deal."
+        confirmLabel="Remove"
+        onConfirm={clearCover}
+        onCancel={() => setShowRemoveConfirm(false)}
+        danger
+      />
+    )}
+    </>
   );
 }
 
@@ -1357,13 +1492,14 @@ function Step3Review({ form, allocations, totalVolume, sharePrice, allClients }:
   const hasLead = !!leadClient;
   const managementFeeAmount = totalVolume * (parseFloat(form.managementFee) || 0) / 100;
 
-  const logoUrl = form.logoPreview || (form.ticker ? getLogoFromTicker(form.ticker) : null);
+  const logoUrl = form.logoUrl || (form.ticker ? getLogoFromTicker(form.ticker) : null);
 
   const checklist = [
     { label: 'Required fields filled', ok: !!(form.companyName && form.ticker && form.exchange && form.status && form.totalVolume && form.sharePrice) },
     { label: 'At least 1 client assigned', ok: allocations.length > 0, warn: allocations.length === 0 },
     { label: 'Lead investor assigned', ok: hasLead, warn: allocations.length > 0 && !hasLead },
     { label: 'Allocation within limit', ok: totalAllocated <= totalVolume, error: totalAllocated > totalVolume },
+    { label: 'Card image (optional)', ok: !!form.coverUrl, optional: true },
   ];
 
   return (
@@ -1414,6 +1550,11 @@ function Step3Review({ form, allocations, totalVolume, sharePrice, allClients }:
                     };
                     return c[form.status] || c['draft'];
                   })()}>{form.status}</span>
+                )}
+                {form.coverUrl && (
+                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1" style={{ background: 'rgba(16,185,129,0.12)', color: '#10B981' }}>
+                    <CheckCircle2 size={11} /> Card image uploaded
+                  </span>
                 )}
               </div>
             </div>
@@ -1630,6 +1771,8 @@ export default function DealEditor() {
   // ТЗ-19: после успешного create форма блокируется до перехода на сделку —
   // повторный клик не создаст дубль (тикер больше не уникален, 409-страховки нет)
   const [createDone, setCreateDone] = useState(false);
+  // UX: защита ухода с несохранённой обложкой (upload-first: файл уже на сервере)
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const [allClients, setAllClients] = useState<Client[]>([]);
   // ТЗ-18: свободные средства клиентов (availableBalance из getAll)
   const [clientBalances, setClientBalances] = useState<Record<string, number>>({});
@@ -1671,12 +1814,38 @@ export default function DealEditor() {
     marketCap: '',
     website: '',
     founders: '',
-    logoPreview: null,
+    logoUrl: '',
+    coverUrl: null,
+    coverObjectUrl: null,
+    coverUploading: false,
     managementFee: '',
     targetPrice: '',
     timeHorizon: '',
     dealDate: '',
   });
+
+  // Уход со страницы (Back/Cancel/закрытие вкладки): если обложка уже на
+  // сервере, а сделка не создана — предупреждаем, что файл станет сиротой
+  const hasUnsavedCover = !!form.coverUrl && !createDone;
+
+  useEffect(() => {
+    const handler = (e: BeforeUnloadEvent) => {
+      if (hasUnsavedCover) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [hasUnsavedCover]);
+
+  const requestLeave = useCallback(() => {
+    if (hasUnsavedCover) {
+      setShowLeaveConfirm(true);
+    } else {
+      navigate('/admin/deals');
+    }
+  }, [hasUnsavedCover, navigate]);
 
   const [allocations, setAllocations] = useState<ClientAllocation[]>([]);
 
@@ -1707,6 +1876,11 @@ export default function DealEditor() {
 
   // ---- Navigation ----
   const handleNext = useCallback(() => {
+    // Обложка ещё грузится — не даём уйти дальше без ключа (файл стал бы сиротой)
+    if (step === 0 && form.coverUploading) {
+      setToast({ message: 'Wait for the card image upload to finish', type: 'error' });
+      return;
+    }
     if (step === 0) {
       if (!validateStep1()) return;
     } else if (step === 1) {
@@ -1718,7 +1892,7 @@ export default function DealEditor() {
     setDirection(1);
     setErrors({});
     setStep(s => Math.min(s + 1, 2));
-  }, [step, validateStep1, validateStep2]);
+  }, [step, form.coverUploading, validateStep1, validateStep2]);
 
   const handleBack = useCallback(() => {
     setDirection(-1);
@@ -1728,6 +1902,10 @@ export default function DealEditor() {
 
   // ---- Creation via API ----
   const handleCreate = useCallback(async (publish: boolean) => {
+    if (form.coverUploading) {
+      setToast({ message: 'Wait for the card image upload to finish', type: 'error' });
+      return;
+    }
     if (!validateStep1()) {
       setStep(0);
       return;
@@ -1767,7 +1945,8 @@ export default function DealEditor() {
         marketCap: form.marketCap ? parseNum(form.marketCap) : undefined,
         website: form.website || undefined,
         founder: form.founders || undefined,
-        logoUrl: form.logoPreview || undefined,
+        logoUrl: form.logoUrl || undefined,
+        coverUrl: form.coverUrl || undefined,
         managementFeePercent: form.managementFee ? parseNum(form.managementFee) : undefined,
         targetPrice: form.targetPrice ? parseNum(form.targetPrice) : undefined,
         timeHorizon: form.timeHorizon || undefined,
@@ -1848,7 +2027,7 @@ export default function DealEditor() {
         <div className="max-w-6xl mx-auto">
           {/* Back button */}
           <button
-            onClick={() => navigate('/admin/deals')}
+            onClick={requestLeave}
             className="flex items-center gap-2 mb-4 text-[12px] font-medium transition-all duration-200 rounded-lg px-2 py-1 -ml-2"
             style={{ color: '#8A8A93', background: 'transparent' }}
             onMouseEnter={e => { e.currentTarget.style.color = '#F5F5F0'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; }}
@@ -1935,7 +2114,7 @@ export default function DealEditor() {
             <div className="flex items-center gap-3">
               {/* Cancel — always visible */}
               <button
-                onClick={() => navigate('/admin/deals')}
+                onClick={requestLeave}
                 className="px-5 py-2.5 text-[13px] font-medium rounded-xl transition-all duration-200 flex items-center gap-2"
                 style={{ color: '#8A8A93', background: 'transparent', border: '1px solid rgba(255,255,255,0.08)' }}
                 onMouseEnter={e => { e.currentTarget.style.color = '#F5F5F0'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.15)'; }}
@@ -2031,6 +2210,18 @@ export default function DealEditor() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Leave confirmation: обложка уже на сервере, сделка не создана */}
+      {showLeaveConfirm && (
+        <ConfirmModal
+          title="Leave without creating the deal?"
+          message="You have uploaded a card image. If you leave now, the deal won't be created and the uploaded image will be discarded."
+          confirmLabel="Leave"
+          onConfirm={() => navigate('/admin/deals')}
+          onCancel={() => setShowLeaveConfirm(false)}
+          danger
+        />
+      )}
     </div>
   );
 }
