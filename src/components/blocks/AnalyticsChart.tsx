@@ -16,32 +16,32 @@ const cx = (...c: (string | false | null | undefined)[]) =>
 
 const canvas = "bg-white dark:bg-neutral-950";
 const text1 = "text-neutral-900 dark:text-neutral-100";
-const text3 = "text-neutral-900/66 dark:text-neutral-100/66";
+const text3 = "text-[rgba(245,245,245,0.66)] dark:text-[rgba(245,245,245,0.66)]";
 const typeStatLg = "text-[40px]/[44px] font-[450] tabular-nums";
 const typeCaption = "text-[12px]/[16px] font-normal tabular-nums";
 const panel =
   "relative flex min-w-0 flex-col overflow-hidden rounded-[var(--rb-r-lg,10px)] border border-[rgba(255,255,255,0.08)] bg-neutral-50 text-neutral-900 dark:text-neutral-100 dark:bg-neutral-900";
 const panelBody =
-  "mx-1 mb-1 flex min-w-0 flex-col overflow-hidden rounded-[var(--rb-r-sm,6px)] border border-neutral-900/8 bg-white [&:has(+*)]:mb-0 dark:border-neutral-100/8 dark:bg-neutral-950";
-const rowsRuled = "divide-y divide-neutral-900/8 dark:divide-neutral-100/8";
+  "mx-1 mb-1 flex min-w-0 flex-col overflow-hidden rounded-[var(--rb-r-sm,6px)] border border-[rgba(245,245,245,0.08)] bg-white [&:has(+*)]:mb-0 dark:border-[rgba(245,245,245,0.08)] dark:bg-neutral-950";
+const rowsRuled = "divide-y divide-[rgba(245,245,245,0.08)] dark:divide-[rgba(245,245,245,0.08)]";
 const segmentedTrack =
-  "inline-flex w-fit max-w-full items-stretch gap-0.5 rounded-[var(--rb-r-sm,6px)] bg-neutral-900/5 p-0.5 dark:bg-neutral-100/5";
+  "inline-flex w-fit max-w-full items-stretch gap-0.5 rounded-[var(--rb-r-sm,6px)] bg-[rgba(245,245,245,0.05)] p-0.5 dark:bg-[rgba(245,245,245,0.05)]";
 const segmentedMd = "h-8";
 const segment =
-  "relative inline-flex min-w-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap [&_svg]:shrink-0 rounded-[var(--rb-r-xs,4px)] px-3 text-[14px]/[16px] font-[450] text-neutral-900/80 select-none transition-[background-color,color,outline-color] duration-[120ms] ease-[cubic-bezier(0.2,0,0,1)] hover:not-aria-checked:bg-neutral-900/5 hover:not-aria-checked:text-neutral-900 active:not-aria-checked:bg-neutral-900/8 aria-checked:bg-white aria-checked:text-neutral-900 aria-checked:shadow-[0_1px_2px_rgb(0_0_0/0.1)] disabled:cursor-not-allowed disabled:text-neutral-900/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rb-accent,oklch(20.5%_0_0))] dark:focus-visible:outline-[var(--rb-accent,oklch(100%_0_0))] dark:text-neutral-100/80 dark:hover:not-aria-checked:bg-neutral-100/5 dark:hover:not-aria-checked:text-neutral-100 dark:active:not-aria-checked:bg-neutral-100/8 dark:aria-checked:bg-neutral-700 dark:aria-checked:text-neutral-100 dark:aria-checked:shadow-[0_0_0_1px_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.3)] dark:disabled:text-neutral-100/40";
+  "relative inline-flex min-w-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap [&_svg]:shrink-0 rounded-[var(--rb-r-xs,4px)] px-3 text-[14px]/[16px] font-[450] text-[rgba(245,245,245,0.8)] select-none transition-[background-color,color,outline-color] duration-[120ms] ease-[cubic-bezier(0.2,0,0,1)] hover:not-aria-checked:bg-[rgba(245,245,245,0.05)] hover:not-aria-checked:text-neutral-900 active:not-aria-checked:bg-[rgba(245,245,245,0.08)] aria-checked:bg-white aria-checked:text-neutral-900 aria-checked:shadow-[0_1px_2px_rgb(0_0_0/0.1)] disabled:cursor-not-allowed disabled:text-[rgba(245,245,245,0.4)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rb-accent,oklch(20.5%_0_0))] dark:focus-visible:outline-[var(--rb-accent,oklch(100%_0_0))] dark:text-[rgba(245,245,245,0.8)] dark:hover:not-aria-checked:bg-[rgba(245,245,245,0.05)] dark:hover:not-aria-checked:text-neutral-100 dark:active:not-aria-checked:bg-[rgba(245,245,245,0.08)] dark:aria-checked:bg-neutral-700 dark:aria-checked:text-neutral-100 dark:aria-checked:shadow-[0_0_0_1px_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.3)] dark:disabled:text-[rgba(245,245,245,0.4)]";
 const statCell = "flex min-w-0 flex-col gap-2 px-4 py-3";
 const cornerSm = "rounded-[var(--rb-r-sm,6px)]";
 const statLabel =
-  "text-[14px]/[16px] font-[450] text-neutral-900/80 dark:text-neutral-100/80";
+  "text-[14px]/[16px] font-[450] text-[rgba(245,245,245,0.8)] dark:text-[rgba(245,245,245,0.8)]";
 const statValueSm =
   "flex min-w-0 flex-wrap items-baseline gap-x-1 text-[20px]/[24px] font-[450] tabular-nums text-neutral-900 dark:text-neutral-100";
 const statDelta =
-  "inline-flex min-w-0 flex-wrap items-baseline gap-x-1 text-[12px]/[16px] font-[450] tabular-nums [&>svg]:self-center text-neutral-900/80 dark:text-neutral-100/80";
-const chartGrid = "stroke-neutral-900/5 dark:stroke-neutral-100/5";
+  "inline-flex min-w-0 flex-wrap items-baseline gap-x-1 text-[12px]/[16px] font-[450] tabular-nums [&>svg]:self-center text-[rgba(245,245,245,0.8)] dark:text-[rgba(245,245,245,0.8)]";
+const chartGrid = "stroke-[rgba(245,245,245,0.05)] dark:stroke-[rgba(245,245,245,0.05)]";
 const chartTick =
-  "fill-neutral-900/66 text-[12px] tabular-nums dark:fill-neutral-100/66";
+  "fill-[rgba(245,245,245,0.66)] text-[12px] tabular-nums dark:fill-[rgba(245,245,245,0.66)]";
 const chartInk = "stroke-neutral-900 dark:stroke-neutral-100";
-const chartArea = "fill-neutral-900/5 dark:fill-neutral-100/5";
+const chartArea = "fill-[rgba(245,245,245,0.05)] dark:fill-[rgba(245,245,245,0.05)]";
 const chartCrosshair = "stroke-neutral-900 dark:stroke-neutral-100";
 const chartPoint =
   "fill-neutral-900 stroke-white stroke-2 dark:fill-neutral-100 dark:stroke-neutral-900";
