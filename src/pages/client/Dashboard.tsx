@@ -365,7 +365,7 @@ function ActivityRow({ activity, index }: { activity: ActivityItem; index: numbe
             label="Available Balance"
             value={formatCurrency(serverTotals?.availableBalance ?? 0)}
             subValue="available for reinvestment"
-            isPositive={(serverTotals?.availableBalance ?? 0) > 0}
+            neutralSub
             accentColor="gold"
             index={3}
           />

@@ -7,6 +7,9 @@ interface PortfolioMetricCardProps {
   value: string;
   subValue?: string;
   isPositive?: boolean;
+  /** Нейтральная подпись: без иконки тренда и без красного/зелёного
+   *  (например, «available for reinvestment» — это не прибыль/убыток) */
+  neutralSub?: boolean;
   sparklineData?: { value: number }[];
   accentColor?: 'gold' | 'green' | 'red';
   index?: number;
@@ -24,6 +27,7 @@ export default function PortfolioMetricCard({
   value,
   subValue,
   isPositive = true,
+  neutralSub = false,
   sparklineData,
   accentColor = 'gold',
   index = 0,
@@ -74,14 +78,15 @@ export default function PortfolioMetricCard({
 
       {subValue && (
         <div className="flex items-center gap-0.5 sm:gap-1" style={{ marginBottom: 8 }}>
-          {isPositive ? (
-            <TrendingUp size={12} className="hidden sm:block" color="#10B981" />
-          ) : (
-            <TrendingDown size={12} className="hidden sm:block" color="#EF4444" />
-          )}
+          {!neutralSub &&
+            (isPositive ? (
+              <TrendingUp size={12} className="hidden sm:block" color="#10B981" />
+            ) : (
+              <TrendingDown size={12} className="hidden sm:block" color="#EF4444" />
+            ))}
           <p
             className="text-[10px] sm:text-body"
-            style={{ color: isPositive ? '#10B981' : '#EF4444' }}
+            style={{ color: neutralSub ? '#F5F5F0' : isPositive ? '#10B981' : '#EF4444' }}
           >
             {subValue}
           </p>
