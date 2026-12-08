@@ -248,10 +248,11 @@ export default function AnalyticsChart({ title = "Net revenue", series }: Analyt
       className={cx(
         canvas,
         text1,
-        "flex h-full min-h-[640px] w-full flex-col justify-center-safe overflow-y-auto p-8 sm:p-10",
+        "flex h-full min-h-[640px] w-full flex-col justify-center-safe overflow-y-auto",
       )}
     >
-      <div className={cx(panel, "mx-auto w-full max-w-[880px] shrink-0")}>
+      {/* Панель на всю ширину контейнера — по левому краю, как заголовок секции */}
+      <div className={cx(panel, "w-full shrink-0")}>
         <div className={cx(panelBody, rowsRuled, "mt-1")}>
           <div className="px-4 py-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
