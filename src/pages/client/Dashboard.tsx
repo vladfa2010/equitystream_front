@@ -375,6 +375,7 @@ function ActivityRow({ activity, index }: { activity: ActivityItem; index: numbe
               iconSize={44}
               fade={160}
               dim={0.6}
+              height={408}
             />
           </section>
         )}
