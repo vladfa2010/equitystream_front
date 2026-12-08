@@ -673,7 +673,7 @@ export default function ClientDetail() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.2, ease: easeExpo }}
-            className="flex gap-3 shrink-0"
+            className="flex flex-wrap gap-3 shrink-0"
           >
             <button
               onClick={handleResetPassword}
@@ -966,13 +966,28 @@ export default function ClientDetail() {
 
         {isSetPasswordModalOpen && (
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-6 p-5 rounded-xl"
-            style={{
-              background: 'rgba(79,110,247,0.08)',
-              border: '1px solid rgba(79,110,247,0.25)',
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}
+            onClick={() => {
+              setIsSetPasswordModalOpen(false);
+              setNewPassword('');
+              setSetPasswordMessage(null);
+              setPasswordCopied(false);
             }}
+          >
+          <motion.div
+            initial={{ opacity: 0, y: 10, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.25, ease: easeExpo }}
+            className="w-full max-w-md p-5 rounded-xl"
+            style={{
+              background: '#14141C',
+              border: '1px solid rgba(79,110,247,0.35)',
+              boxShadow: '0 16px 48px rgba(0,0,0,0.5)',
+            }}
+            onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-[14px] font-semibold" style={{ color: '#4F6EF7' }}>
@@ -1044,6 +1059,7 @@ export default function ClientDetail() {
                 {setPasswordMessage.text}
               </div>
             )}
+          </motion.div>
           </motion.div>
         )}
 
