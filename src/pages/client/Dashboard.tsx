@@ -277,7 +277,7 @@ function ActivityRow({ activity, index }: { activity: ActivityItem; index: numbe
             <h3 className="text-h3" style={{ color: '#F5F5F0', marginBottom: 4 }}>Portfolio Performance</h3>
             <p className="text-body" style={{ color: '#8A8A93' }}>Daily portfolio value based on deal prices</p>
           </div>
-          <div style={{ borderRadius: 16, overflow: 'hidden', border: '1px solid rgba(255,255,255,0.08)' }}>
+          <div style={{ borderRadius: 16, overflow: 'hidden' }}>
             <AnalyticsChart title="Portfolio value" series={analyticsSeries} />
           </div>
         </motion.section>
