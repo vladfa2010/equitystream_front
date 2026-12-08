@@ -1,29 +1,17 @@
 import { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, ReferenceLine,
-} from 'recharts';
 import { ChevronLeft, ChevronRight, Clock, FileText, Download } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import Layout from '@/components/Layout';
+import Analytics2 from '@/components/blocks/analytics-2';
 import PortfolioMetricCard from '@/components/client/PortfolioMetricCard';
 import PositionCard from '@/components/client/PositionCard';
 import MaterialMiniCard from '@/components/client/MaterialMiniCard';
 import {
   formatCurrency, formatPercent, timeAgo,
 } from '@/data/mockData';
-import type { PricePoint } from '@/data/mockData';
 import type { ActivityItem, Reservation } from '@/api';
 import type { MaterialResponse, BalanceOperationItem } from '@/api';
-
-const TIME_RANGES = [
-  { label: '1M', days: 30 },
-  { label: '3M', days: 90 },
-  { label: '6M', days: 180 },
-  { label: '1Y', days: 365 },
-  { label: 'ALL', days: 730 },
-];
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -57,53 +45,33 @@ function formatDate(): string {
   });
 }
 
-// Build portfolio chart data from price history
-function buildPortfolioChartData(history: PricePoint[]) {
-  return history.map((h, i, arr) => {
-    const prev = i > 0 ? arr[i - 1].price : h.price;
-    return {
-      date: h.date,
-      value: h.price,
-      change: h.price - prev,
-    };
-  });
-}
-
-// Custom chart tooltip
-interface TooltipPayloadItem {
-  value: number;
-}
-interface CustomTooltipProps {
-  active?: boolean;
-  payload?: TooltipPayloadItem[];
-  label?: string;
-}
-function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
-  if (!active || !payload?.length) return null;
-  const val = payload[0].value;
-  return (
-    <div
-      className="glass-panel"
-      style={{
-        padding: '12px 16px',
-        borderRadius: 12,
-        background: 'rgba(26, 26, 36, 0.95)',
-        border: '1px solid rgba(255, 255, 255, 0.1)',
-      }}
-    >
-      <p className="text-caption" style={{ color: '#55555E', marginBottom: 4 }}>
-        {label}
-      </p>
-      <p className="text-mono-s" style={{ color: '#F5F5F0', fontWeight: 600 }}>
-        {formatCurrency(val)}
-      </p>
-    </div>
-  );
+function buildAnalyticsSeries(pts: { date: string; value: number }[]) {
+  if (pts.length === 0) return {};
+  const dayLabel = (d: string) =>
+    new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const last = (n: number) => {
+    const slice = pts.slice(-n);
+    return { values: slice.map(p => p.value), labels: slice.map(p => dayLabel(p.date)) };
+  };
+  // 12M — месячная агрегация: последняя точка каждого месяца
+  const byMonth = new Map<string, { date: string; value: number }>();
+  for (const p of pts) {
+    const m = p.date.slice(0, 7);
+    if (!byMonth.has(m) || p.date > byMonth.get(m)!.date) byMonth.set(m, p);
+  }
+  const months = Array.from(byMonth.values());
+  return {
+    '7D': last(7),
+    '30D': last(30),
+    '12M': {
+      values: months.map(p => p.value),
+      labels: months.map(p => new Date(p.date + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })),
+    },
+  };
 }
 
 export default function ClientDashboard() {
   const { user } = useAuth();
-  const [timeRange, setTimeRange] = useState('6M');
   const [apiDeals, setApiDeals] = useState<any[]>([]);
   const [loadError, setLoadError] = useState(false);
   const [recentOps, setRecentOps] = useState<BalanceOperationItem[]>([]);
@@ -179,22 +147,17 @@ export default function ClientDashboard() {
     };
   }, [serverTotals]);
 
-  // Portfolio history for chart — РЕАЛЬНЫЕ серверные точки (price_history);
-  // раньше здесь был мок-фолбэк getPortfolioHistory — убран
-  const days = TIME_RANGES.find(t => t.label === timeRange)?.days || 180;
-
-  const portfolioHistory = useMemo(() => {
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - days);
-    return portfolioHistoryServer.filter(p => new Date(p.date) >= cutoff);
-  }, [portfolioHistoryServer, days]);
-
-  const chartData = useMemo(() => buildPortfolioChartData(portfolioHistory.map(p => ({ date: p.date, price: p.value }))), [portfolioHistory]);
+  // Серия для графика Portfolio Performance (ReactBits analytics-2):
+  // 7D/30D — дневные точки, 12M — месячная агрегация. Реальные данные.
+  const analyticsSeries = useMemo(
+    () => buildAnalyticsSeries(portfolioHistoryServer),
+    [portfolioHistoryServer],
+  );
 
   // Sparkline data for Total Return card (last 30 points)
   const sparklineData = useMemo(() => {
-    return portfolioHistory.slice(-30).map(p => ({ value: p.value }));
-  }, [portfolioHistory]);
+    return portfolioHistoryServer.slice(-30).map(p => ({ value: p.value }));
+  }, [portfolioHistoryServer]);
 
   // Mini bar distribution for Total Invested card
   const miniBars = useMemo(() => {
@@ -340,111 +303,15 @@ function ActivityRow({ activity, index }: { activity: ActivityItem; index: numbe
           />
         </section>
 
-        {/* Portfolio Performance Chart */}
-        <motion.section
-          variants={itemVariants}
-          className="mb-10"
-          style={{
-            background: 'var(--glass-bg)',
-            backdropFilter: 'var(--glass-blur)',
-            WebkitBackdropFilter: 'var(--glass-blur)',
-            border: '1px solid var(--glass-border)',
-            borderRadius: 16,
-            padding: 24,
-            boxShadow: 'var(--glass-shadow)',
-          }}
-        >
-          {/* Chart Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
-            <h3 className="text-h3" style={{ color: '#F5F5F0' }}>Portfolio Performance</h3>
-            <div className="flex items-center gap-1">
-              {TIME_RANGES.map(tr => (
-                <button
-                  key={tr.label}
-                  onClick={() => setTimeRange(tr.label)}
-                  className="px-3 py-1.5 text-[12px] font-semibold rounded-md transition-all duration-200"
-                  style={{
-                    background: timeRange === tr.label ? 'rgba(184, 161, 78, 0.15)' : 'transparent',
-                    color: timeRange === tr.label ? '#B8A14E' : '#55555E',
-                    border: timeRange === tr.label ? '1px solid rgba(184, 161, 78, 0.3)' : '1px solid transparent',
-                  }}
-                >
-                  {tr.label}
-                </button>
-              ))}
-            </div>
+        {/* Portfolio Performance — ReactBits Pro analytics-2 на реальных данных */}
+        <motion.section variants={itemVariants} className="mb-10">
+          <div className="mb-4">
+            <h3 className="text-h3" style={{ color: '#F5F5F0', marginBottom: 4 }}>Portfolio Performance</h3>
+            <p className="text-body" style={{ color: '#8A8A93' }}>Daily portfolio value based on deal prices</p>
           </div>
-
-          {/* Chart: реальные серверные точки; если истории цен ещё нет —
-              честный пустой стейт вместо моковой кривой */}
-          {chartData.length === 0 ? (
-            <div
-              className="flex flex-col items-center justify-center rounded-xl"
-              style={{ height: 340, border: '1px dashed rgba(255,255,255,0.1)' }}
-            >
-              <p className="text-[14px] font-medium" style={{ color: '#8A8A93' }}>Not enough data yet</p>
-              <p className="text-[12px] mt-1" style={{ color: '#55555E' }}>
-                The chart will appear once deal prices start updating
-              </p>
-            </div>
-          ) : (
-          <ResponsiveContainer width="100%" height={340}>
-            <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-              <defs>
-                <linearGradient id="portfolioGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={isProfit ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)'} />
-                  <stop offset="100%" stopColor="transparent" />
-                </linearGradient>
-              </defs>
-              <CartesianGrid
-                strokeDasharray="3 3"
-                stroke="rgba(255, 255, 255, 0.03)"
-                vertical={false}
-              />
-              <XAxis
-                dataKey="date"
-                tick={{ fill: '#55555E', fontSize: 11, fontFamily: 'Inter, system-ui' }}
-                tickFormatter={(val: string) => {
-                  const d = new Date(val);
-                  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-                }}
-                axisLine={{ stroke: 'rgba(255, 255, 255, 0.06)' }}
-                tickLine={false}
-              />
-              <YAxis
-                tick={{ fill: '#55555E', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}
-                tickFormatter={(val: number) => formatCurrency(val)}
-                axisLine={false}
-                tickLine={false}
-                width={70}
-              />
-              <Tooltip content={<CustomTooltip />} />
-              <ReferenceLine
-                y={totalInvested}
-                stroke="rgba(255, 255, 255, 0.15)"
-                strokeDasharray="6 4"
-                label={{
-                  value: 'Your Investment',
-                  position: 'insideTopRight',
-                  fill: '#55555E',
-                  fontSize: 11,
-                  fontFamily: 'Inter, system-ui',
-                }}
-              />
-              <Area
-                type="monotone"
-                dataKey="value"
-                stroke={isProfit ? '#10B981' : '#EF4444'}
-                strokeWidth={2.5}
-                fill="url(#portfolioGradient)"
-                animationDuration={1800}
-                animationEasing="ease-out"
-                dot={false}
-                activeDot={{ r: 6, fill: '#fff', stroke: isProfit ? '#10B981' : '#EF4444', strokeWidth: 2 }}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-          )}
+          <div style={{ borderRadius: 16, overflow: 'hidden', border: '1px solid rgba(255,255,255,0.08)' }}>
+            <Analytics2 title="Portfolio value" series={analyticsSeries} />
+          </div>
         </motion.section>
 
         {/* My Positions */}

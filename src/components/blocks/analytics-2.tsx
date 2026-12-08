@@ -151,64 +151,39 @@ function Delta({ value }: { value: number }) {
 const RANGES = ["7D", "30D", "12M"] as const;
 type Range = (typeof RANGES)[number];
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
-const wave = (seed: number, i: number) =>
-  Math.sin(i * 0.7 + seed) * 0.5 +
-  Math.sin(i * 0.23 + seed * 2.1) * 0.34 +
-  Math.sin(i * 1.9 + seed * 0.6) * 0.12;
-
-function buildSeries(range: Range) {
-  const config: Record<Range, { count: number; base: number; drift: number }> =
-    {
-      "7D": { count: 7, base: 41_200, drift: 0.14 },
-      "30D": { count: 30, base: 36_800, drift: 0.31 },
-      "12M": { count: 12, base: 268_000, drift: 0.72 },
-    };
-  const { count, base, drift } = config[range];
-
-  const values = Array.from({ length: count }, (_, i) =>
-    Math.round(
-      base * (1 + drift * (i / (count - 1))) * (1 + wave(2.4, i) * 0.085),
-    ),
-  );
-
-  const labels = Array.from({ length: count }, (_, i) => {
-    if (range === "12M") return MONTHS[i];
-    if (range === "7D")
-      return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i];
-    return `Jun ${i + 1}`;
-  });
-
-  return { values, labels };
+export interface Analytics2Series {
+  values: number[];
+  labels: string[];
 }
 
-export default function Analytics2() {
-  const [range, setRange] = useState<Range>("30D");
+export interface Analytics2Props {
+  /** Заголовок главного показателя, по умолчанию «Net revenue» */
+  title?: string;
+  /**
+   * Реальные данные по периодам. Кнопки сегмент-контрола рендерятся
+   * только для переданных периодов; у периода без точек (values пустой)
+   * вместо графика показывается честный пустой стейт.
+   */
+  series: Partial<Record<Range, Analytics2Series>>;
+}
+
+export default function Analytics2({ title = "Net revenue", series }: Analytics2Props) {
+  const availableRanges = RANGES.filter((r) => series[r]);
+  const [range, setRange] = useState<Range>(availableRanges[0] ?? "30D");
   const [active, setActive] = useState<number | null>(null);
   const [held, setHeld] = useState(0);
   const [ref, size] = useMeasure<HTMLDivElement>();
 
-  const { values, labels } = useMemo(() => buildSeries(range), [range]);
+  const current = series[range];
+  const values = current?.values ?? [];
+  const labels = current?.labels ?? [];
+  const empty = values.length === 0;
 
   const width = size.width;
   const innerW = Math.max(width - PAD.left - PAD.right, 1);
   const innerH = PLOT_H - PAD.top - PAD.bottom;
   const { top, ticks } = useMemo(
-    () => niceTicks(Math.max(...values)),
+    () => (values.length > 0 ? niceTicks(Math.max(...values)) : { top: 1, ticks: [] as number[] }),
     [values],
   );
 
@@ -234,19 +209,21 @@ export default function Analytics2() {
       .y1((v) => y(v))
       .curve(curveMonotoneX)(values) ?? "";
 
-  const latest = values[values.length - 1];
+  const latest = values[values.length - 1] ?? 0;
   const shown = active === null ? latest : values[active];
-  const delta = ((latest - values[0]) / values[0]) * 100;
+  const delta = values.length > 1 ? ((latest - values[0]) / values[0]) * 100 : 0;
   const labelCount = clamp(Math.floor(innerW / 56), 2, 7);
-  const labelStep = Math.ceil(values.length / labelCount);
+  const labelStep = Math.max(1, Math.ceil(values.length / labelCount));
 
-  const peak = Math.max(...values);
-  const low = Math.min(...values);
-  const mean = Math.round(values.reduce((a, b) => a + b, 0) / values.length);
+  const peak = values.length ? Math.max(...values) : 0;
+  const low = values.length ? Math.min(...values) : 0;
+  const mean = values.length
+    ? Math.round(values.reduce((a, b) => a + b, 0) / values.length)
+    : 0;
 
   const move = (clientX: number) => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || values.length < 2) return;
     const rect = el.getBoundingClientRect();
     const step = innerW / (values.length - 1);
     const index = clamp(
@@ -277,10 +254,10 @@ export default function Analytics2() {
           <div className="px-4 py-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className={statLabel}>Net revenue</p>
+                <p className={statLabel}>{title}</p>
                 <div className="mt-1 flex flex-wrap items-baseline gap-2.5">
                   <p className={cx(typeStatLg, text1)}>${grouped(shown)}</p>
-                  {active === null ? (
+                  {empty ? null : active === null ? (
                     <p className={statDelta}>
                       <Delta value={delta} />
                       <span className={text3}>
@@ -299,13 +276,13 @@ export default function Analytics2() {
                 role="radiogroup"
                 aria-label="Range"
                 onKeyDown={(e) =>
-                  moveChoice(e, RANGES.length, RANGES.indexOf(range), (i) =>
-                    pick(RANGES[i]),
+                  moveChoice(e, availableRanges.length, availableRanges.indexOf(range), (i) =>
+                    pick(availableRanges[i]),
                   )
                 }
                 className={cx(segmentedTrack, segmentedMd, "shrink-0")}
               >
-                {RANGES.map((option) => (
+                {availableRanges.map((option) => (
                   <button
                     key={option}
                     type="button"
@@ -354,7 +331,7 @@ export default function Analytics2() {
               style={{ height: PLOT_H, touchAction: "pan-y" }}
               className={cx(focusRing, "relative mt-4 cursor-crosshair")}
             >
-              {width > 0 && (
+              {width > 0 && !empty && (
                 <svg width={width} height={PLOT_H} className="overflow-visible">
                   {ticks.map((tick) => (
                     <g key={tick}>
@@ -426,7 +403,21 @@ export default function Analytics2() {
                 </svg>
               )}
 
-              {width > 0 && (
+              {width > 0 && empty && (
+                <div
+                  className="flex flex-col items-center justify-center rounded-[var(--rb-r-sm,6px)]"
+                  style={{ height: PLOT_H, border: "1px dashed rgba(255,255,255,0.12)" }}
+                >
+                  <p className="text-[14px] font-medium" style={{ color: "#8A8A93" }}>
+                    Not enough data yet
+                  </p>
+                  <p className="text-[12px] mt-1" style={{ color: "#55555E" }}>
+                    The chart will appear once deal prices start updating
+                  </p>
+                </div>
+              )}
+
+              {width > 0 && !empty && (
                 <div
                   aria-hidden="true"
                   style={{
@@ -462,7 +453,7 @@ export default function Analytics2() {
                 className={cx(statCell, cornerSm, "ps-3 pe-3")}
               >
                 <p className={cx(statLabel, "truncate")}>{stat.label}</p>
-                <p className={statValueSm}>${grouped(stat.value)}</p>
+                <p className={statValueSm}>{empty ? "—" : `$${grouped(stat.value)}`}</p>
               </div>
             ))}
           </div>
