@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import Layout from '@/components/Layout';
 import AnalyticsChart from '@/components/blocks/AnalyticsChart';
 import AnimatedList, { type AnimatedListItem } from '@/components/react-bits/animated-list';
+import FooterWordmark from '@/components/blocks/FooterWordmark';
 import { DashboardHero, type DashboardHeroMetric } from '@/components/blocks/DashboardHero';
 import PositionCard from '@/components/client/PositionCard';
 import MaterialMiniCard from '@/components/client/MaterialMiniCard';
@@ -572,6 +573,9 @@ function ActivityRow({ activity, index }: { activity: ActivityItem; index: numbe
           </motion.section>
         )}
       </motion.div>
+
+      {/* Футер — гигантский вордмарк EquityStream со spotlight-эффектом */}
+      <FooterWordmark wordmark="EquityStream" />
     </Layout>
   );
 }
