@@ -1,9 +1,10 @@
 import { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Clock, FileText, Download } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, FileText, Download, Plus, Minus, Briefcase, Undo2, Percent, DollarSign } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import Layout from '@/components/Layout';
 import AnalyticsChart from '@/components/blocks/AnalyticsChart';
+import AnimatedList, { type AnimatedListItem } from '@/components/react-bits/animated-list';
 import { DashboardHero, type DashboardHeroMetric } from '@/components/blocks/DashboardHero';
 import PositionCard from '@/components/client/PositionCard';
 import MaterialMiniCard from '@/components/client/MaterialMiniCard';
@@ -175,6 +176,37 @@ export default function ClientDashboard() {
     ];
   }, [totalInvested, totalPnl, isProfit, clientDeals.length, serverTotals]);
 
+  // AnimatedList (ReactBits) — лента операций по свободным средствам
+  const activityItems = useMemo<AnimatedListItem[]>(() => {
+    const labels: Record<string, string> = {
+      deposit: 'Deposit', withdrawal: 'Withdrawal', investment: 'Deal Entry',
+      investment_refund: 'Refund from Deal', exit_credit: 'Partial Exit',
+    };
+    const icons: Record<string, React.ReactNode> = {
+      deposit: <Plus size={20} />, withdrawal: <Minus size={20} />,
+      investment: <Briefcase size={20} />, investment_refund: <Undo2 size={20} />,
+      exit_credit: <Percent size={20} />,
+    };
+    return recentOps.slice(0, 8).map((op) => {
+      const positive = op.type === 'deposit' || op.type === 'investment_refund' || op.type === 'exit_credit';
+      const color = positive ? '#10B981' : '#EF4444';
+      return {
+        id: op.id,
+        title: labels[op.type] || op.type,
+        description: (
+          <>
+            {op.note ? <>{op.note} · </> : null}
+            <span style={{ color, fontFamily: "'JetBrains Mono', monospace" }}>
+              {positive ? '+' : '−'}{formatCurrency(op.amount)}
+            </span>
+          </>
+        ),
+        time: new Date(op.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short' }),
+        icon: <span style={{ color }}>{icons[op.type] || <DollarSign size={20} />}</span>,
+      };
+    });
+  }, [recentOps]);
+
   // Materials — приходят агрегатным эндпоинтом (документы сделок-участий)
   const clientMaterials = useMemo(() => {
     return (myDocuments || [])
@@ -328,28 +360,22 @@ function ActivityRow({ activity, index }: { activity: ActivityItem; index: numbe
               <h3 className="text-h3" style={{ color: '#F5F5F0', marginBottom: 4 }}>Available Balance — Activity</h3>
               <p className="text-body" style={{ color: '#8A8A93' }}>Deposits, withdrawals, deal entries and exits</p>
             </div>
-            <div className="glass-panel" style={{ padding: '8px 20px' }}>
-              {recentOps.map((op) => {
-                const positive = op.type === 'deposit' || op.type === 'investment_refund' || op.type === 'exit_credit';
-                const labels: Record<string, string> = {
-                  deposit: 'Deposit', withdrawal: 'Withdrawal', investment: 'Deal Entry',
-                  investment_refund: 'Refund from Deal', exit_credit: 'Partial Exit',
-                };
-                return (
-                  <div key={op.id} className="flex items-center justify-between py-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                    <div>
-                      <p className="text-[14px]" style={{ color: '#F5F5F0' }}>{labels[op.type] || op.type}</p>
-                      <p className="text-caption" style={{ color: '#55555E' }}>
-                        {new Date(op.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })} · {op.note}
-                      </p>
-                    </div>
-                    <span className="text-mono-s" style={{ color: positive ? '#10B981' : '#EF4444', fontFamily: "'JetBrains Mono', monospace" }}>
-                      {positive ? '+' : '−'}{formatCurrency(op.amount)}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+            <AnimatedList
+              items={activityItems}
+              theme="dark"
+              position="center"
+              entrance="blur"
+              interval={3200}
+              duration={1}
+              initialCount={3}
+              maxItems={6}
+              gap={12}
+              radius={24}
+              padding={14}
+              iconSize={44}
+              fade={160}
+              dim={0.6}
+            />
           </section>
         )}
 
