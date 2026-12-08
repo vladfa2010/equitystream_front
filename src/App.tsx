@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import LoginPage from '@/pages/LoginPage';
@@ -75,6 +76,7 @@ function AppRoutes() {
   return (
     <Routes>
       {/* Public */}
+      <Route path="/layout-debug" element={<LayoutDebug />} />
       <Route path="/" element={<LoginPage />} />
       <Route path="/reset-password" element={<LoginPage />} />
 
@@ -101,6 +103,42 @@ function AppRoutes() {
       <Route path="/admin/clients/:id" element={<ProtectedRoute requireAdmin><ClientDetailAdmin /></ProtectedRoute>} />
       <Route path="/admin/materials" element={<ProtectedRoute requireAdmin><MaterialsLibrary /></ProtectedRoute>} />
     </Routes>
+  );
+}
+
+
+/** ВРЕМЕННАЯ диагностика мобильной вёрстки: открыть site/#/layout-debug на устройстве */
+function LayoutDebug() {
+  const [report, setReport] = useState<any>(null);
+  useEffect(() => {
+    const run = () => {
+      const vw = window.innerWidth;
+      const wide = [...document.querySelectorAll('body *')]
+        .map((el: any) => {
+          const r = el.getBoundingClientRect();
+          return { t: el.tagName, c: (el.className || '').toString().slice(0, 42), w: Math.round(r.width), right: Math.round(r.right) };
+        })
+        .filter((x) => x.right > vw + 2)
+        .slice(0, 10);
+      setReport({
+        url: location.href,
+        innerWidth: vw,
+        visualViewportW: Math.round((window as any).visualViewport?.width ?? 0),
+        docScrollW: document.documentElement.scrollWidth,
+        bodyScrollW: document.body.scrollWidth,
+        dpr: window.devicePixelRatio,
+        wide,
+      });
+    };
+    run();
+    const t = setTimeout(run, 2500);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div style={{ background: '#0A0A0F', color: '#F5F5F0', minHeight: '100dvh', padding: 20, fontFamily: 'monospace', fontSize: 16, wordBreak: 'break-all' }}>
+      <h2 style={{ color: '#B8A14E' }}>LAYOUT DEBUG</h2>
+      {report ? <pre style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(report, null, 2)}</pre> : <p>scanning…</p>}
+    </div>
   );
 }
 
