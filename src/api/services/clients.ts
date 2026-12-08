@@ -75,6 +75,7 @@ export interface MyDashboard {
     availableBalance: number;
   };
   deals: MyDashboardDeal[];
+  portfolioHistory: { date: string; value: number }[];
   documents: MyDashboardDocument[];
   // ТЗ-17: последние операции со свободными средствами (5)
   recentBalanceOperations?: BalanceOperationItem[];

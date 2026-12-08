@@ -486,6 +486,8 @@ export default function AdminDashboard() {
   });
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [pendingReservations, setPendingReservations] = useState<Reservation[]>([]);
+  /** Реальная дневная история AUM от сервера (price_history), не прокси */
+  const [portfolioHistory, setPortfolioHistory] = useState<{ date: string; value: number }[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -504,6 +506,7 @@ export default function AdminDashboard() {
         avgReturn: dashData?.avgReturn || 0,
       });
       setActivities(dashData?.recentActivity || []);
+      setPortfolioHistory(dashData?.portfolioHistory || []);
       setPendingReservations(reservationsData || []);
       setLoading(false);
     }).catch(() => setLoading(false));
@@ -544,21 +547,11 @@ export default function AdminDashboard() {
     const days = daysMap[chartRange] || 180;
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - days);
-
-    // Aggregate price history from all active deals
-    const ACTIVE_STATUSES = ['Pipeline', 'Skip', 'Reserve', 'Founding', 'Deal done', 'Wait IPO'];
-    const activeDeals = deals.filter(d => ACTIVE_STATUSES.includes(d.pipelineStatus));
-    if (activeDeals.length === 0) return [];
-
-    // Use the first active deal's price history as proxy
-    const mainDeal = activeDeals[0];
-    return (mainDeal.priceHistory || [])
-      .filter(p => new Date(p.createdAt) >= cutoff)
-      .map(p => ({
-        date: new Date(p.createdAt).toISOString().split('T')[0],
-        price: p.price * (mainDeal.totalPackageAmount / mainDeal.entryPrice),
-      }));
-  }, [deals, chartRange]);
+    // Реальные серверные точки (AUM по price_history), фильтр по диапазону
+    return portfolioHistory
+      .filter(p => days >= 9999 || new Date(p.date) >= cutoff)
+      .map(p => ({ date: p.date, price: p.value }));
+  }, [portfolioHistory, chartRange]);
 
   const filteredDeals = deals.filter(d => {
     const matchesFilter = dealFilter === 'all' || d.pipelineStatus === dealFilter;
@@ -865,8 +858,19 @@ export default function AdminDashboard() {
           </div>
 
           <div style={{ width: '100%', height: 360 }}>
+            {portfolioData.length === 0 ? (
+              <div
+                className="flex flex-col items-center justify-center rounded-xl"
+                style={{ height: 360, border: '1px dashed rgba(255,255,255,0.1)' }}
+              >
+                <p className="text-[14px] font-medium" style={{ color: '#8A8A93' }}>Not enough data yet</p>
+                <p className="text-[12px] mt-1" style={{ color: '#55555E' }}>
+                  The chart will appear once deal prices start updating
+                </p>
+              </div>
+            ) : (
             <ResponsiveContainer>
-              <AreaChart data={portfolioData} margin={{ top: 5, right: 10, left: 10, bottom: 5 }}>
+            <AreaChart data={portfolioData} margin={{ top: 5, right: 10, left: 10, bottom: 5 }}>
                 <defs>
                   <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#B8A14E" stopOpacity={0.2} />
@@ -910,6 +914,7 @@ export default function AdminDashboard() {
                 />
               </AreaChart>
             </ResponsiveContainer>
+            )}
           </div>
         </motion.section>
 

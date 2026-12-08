@@ -274,6 +274,8 @@ export interface AdminDashboardResponse {
   avgReturn: number;
   recentDeals: DealSummary[];
   recentActivity: ActivityItem[];
+  /** Реальная дневная история стоимости портфеля (AUM) */
+  portfolioHistory: { date: string; value: number }[];
 }
 
 export interface DealSummary {

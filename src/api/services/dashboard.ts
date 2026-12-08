@@ -80,6 +80,8 @@ interface BackendAdminDashboard {
       pnlPercent: number;
     }>;
     sectorDistribution: Array<{ sector: string; count: number }>;
+    /** Реальная дневная история стоимости портфеля */
+    portfolioHistory: Array<{ date: string; value: number }>;
   };
 }
 
@@ -145,6 +147,7 @@ export const dashboardApi = {
       avgReturn: metrics?.avgReturn || 0,
       recentDeals,
       recentActivity: activities,
+      portfolioHistory: data?.chartData?.portfolioHistory || [],
     };
   },
 

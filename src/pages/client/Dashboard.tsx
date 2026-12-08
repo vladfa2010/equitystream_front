@@ -11,7 +11,7 @@ import PortfolioMetricCard from '@/components/client/PortfolioMetricCard';
 import PositionCard from '@/components/client/PositionCard';
 import MaterialMiniCard from '@/components/client/MaterialMiniCard';
 import {
-  formatCurrency, formatPercent, getPortfolioHistory, timeAgo,
+  formatCurrency, formatPercent, timeAgo,
 } from '@/data/mockData';
 import type { PricePoint } from '@/data/mockData';
 import type { ActivityItem, Reservation } from '@/api';
@@ -115,6 +115,8 @@ export default function ClientDashboard() {
   } | null>(null);
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [myDocuments, setMyDocuments] = useState<MaterialResponse[]>([]);
+  /** Реальная история портфеля от сервера (price_history), без моков */
+  const [portfolioHistoryServer, setPortfolioHistoryServer] = useState<{ date: string; value: number }[]>([]);
 
   // Load real data from API on mount
   useEffect(() => {
@@ -126,6 +128,7 @@ export default function ClientDashboard() {
         setServerTotals(d.totals);
         setRecentOps(d.recentBalanceOperations || []);
         setMyDocuments((d.documents || []) as unknown as MaterialResponse[]);
+        setPortfolioHistoryServer(d.portfolioHistory || []);
         // Маппим в форму, которую потребляют PositionCard/метрики ниже
         setApiDeals(d.deals.map((x) => ({
           deal: {
@@ -143,8 +146,8 @@ export default function ClientDashboard() {
             lockupEndDate: x.lockupEndDate,
             lockupDaysRemaining: x.lockupDaysRemaining,
             lockupExpired: x.lockupExpired,
-            // история цен в агрегат не входит — график портфеля
-            // использует существующий фолбэк (как и раньше со списком сделок)
+            // история цен по сделкам не нужна — график портфеля строится
+            // серверными точками portfolioHistory (price_history)
             priceHistory: [],
           },
           investment: {
@@ -176,55 +179,21 @@ export default function ClientDashboard() {
     };
   }, [serverTotals]);
 
-  // Portfolio history for chart
+  // Portfolio history for chart — РЕАЛЬНЫЕ серверные точки (price_history);
+  // раньше здесь был мок-фолбэк getPortfolioHistory — убран
   const days = TIME_RANGES.find(t => t.label === timeRange)?.days || 180;
 
-  // Build portfolio history from REAL apiDeals with their priceHistory
   const portfolioHistory = useMemo(() => {
-    if (apiDeals.length === 0) return getPortfolioHistory(days); // fallback to mock
-    const now = new Date();
-    const history: PricePoint[] = [];
-    for (let i = days; i >= 0; i--) {
-      const date = new Date(now);
-      date.setDate(date.getDate() - i);
-      const dateStr = date.toISOString().split('T')[0];
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - days);
+    return portfolioHistoryServer.filter(p => new Date(p.date) >= cutoff);
+  }, [portfolioHistoryServer, days]);
 
-      let totalValue = 0;
-      let hasData = false;
-      for (const { deal, investment } of apiDeals) {
-        const d = deal as any;
-        const ph = (d.priceHistory || []) as any[];
-        // Find closest price for this date
-        const entry = ph.find((p: any) => p.createdAt?.startsWith(dateStr));
-        if (entry) {
-          const shares = investment.amount / investment.entryPrice;
-          totalValue += shares * entry.price;
-          hasData = true;
-        } else if (ph.length > 0) {
-          // Use nearest price
-          const nearest = ph.reduce((closest: any, p: any) => {
-            const pd = new Date(p.createdAt).getTime();
-            const cd = new Date(closest.createdAt).getTime();
-            const td = new Date(dateStr).getTime();
-            return Math.abs(pd - td) < Math.abs(cd - td) ? p : closest;
-          });
-          const shares = investment.amount / investment.entryPrice;
-          totalValue += shares * nearest.price;
-          hasData = true;
-        }
-      }
-      if (hasData) {
-        history.push({ date: dateStr, price: Math.round(totalValue) });
-      }
-    }
-    return history.length > 0 ? history : getPortfolioHistory(days);
-  }, [apiDeals, days]);
-
-  const chartData = useMemo(() => buildPortfolioChartData(portfolioHistory), [portfolioHistory]);
+  const chartData = useMemo(() => buildPortfolioChartData(portfolioHistory.map(p => ({ date: p.date, price: p.value }))), [portfolioHistory]);
 
   // Sparkline data for Total Return card (last 30 points)
   const sparklineData = useMemo(() => {
-    return portfolioHistory.slice(-30).map(p => ({ value: p.price }));
+    return portfolioHistory.slice(-30).map(p => ({ value: p.value }));
   }, [portfolioHistory]);
 
   // Mini bar distribution for Total Invested card
@@ -406,7 +375,19 @@ function ActivityRow({ activity, index }: { activity: ActivityItem; index: numbe
             </div>
           </div>
 
-          {/* Chart */}
+          {/* Chart: реальные серверные точки; если истории цен ещё нет —
+              честный пустой стейт вместо моковой кривой */}
+          {chartData.length === 0 ? (
+            <div
+              className="flex flex-col items-center justify-center rounded-xl"
+              style={{ height: 340, border: '1px dashed rgba(255,255,255,0.1)' }}
+            >
+              <p className="text-[14px] font-medium" style={{ color: '#8A8A93' }}>Not enough data yet</p>
+              <p className="text-[12px] mt-1" style={{ color: '#55555E' }}>
+                The chart will appear once deal prices start updating
+              </p>
+            </div>
+          ) : (
           <ResponsiveContainer width="100%" height={340}>
             <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
               <defs>
@@ -463,6 +444,7 @@ function ActivityRow({ activity, index }: { activity: ActivityItem; index: numbe
               />
             </AreaChart>
           </ResponsiveContainer>
+          )}
         </motion.section>
 
         {/* My Positions */}
