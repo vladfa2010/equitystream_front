@@ -79,6 +79,15 @@
     text-rendering: optimizeLegibility;
     background-color: var(--bg-base);
     color: var(--text-primary);
+    /* iOS Safari игнорирует overflow-x:hidden на body для горизонтального
+       пана — фиксим на html. clip не создаёт скролл-контейнер,
+       поэтому position: sticky внутри продолжает работать. */
+    overflow-x: clip;
+  }
+  @supports not (overflow-x: clip) {
+    html {
+      overflow-x: hidden;
+    }
   }
 
   body {
