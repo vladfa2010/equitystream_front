@@ -465,9 +465,11 @@ export function formatPercent(value: number): string {
 }
 
 export function timeAgo(timestamp: string): string {
-  const now = new Date('2025-06-01T10:00:00Z');
+  // Раньше была захардкожена дата мока (2025-06-01) — для 2026+ меток
+  // разница отрицательная и выходило «NaN days ago». Берём текущее время.
+  const now = new Date();
   const then = new Date(timestamp);
-  const diff = Math.floor((now.getTime() - then.getTime()) / 1000);
+  const diff = Math.max(0, Math.floor((now.getTime() - then.getTime()) / 1000));
 
   if (diff < 60) return 'Just now';
   if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
