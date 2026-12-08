@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Clock, FileText, Download } from 'lucide-rea
 import { useAuth } from '@/context/AuthContext';
 import Layout from '@/components/Layout';
 import Analytics2 from '@/components/blocks/analytics-2';
-import PortfolioMetricCard from '@/components/client/PortfolioMetricCard';
+import { Hero34, type Hero34Metric } from '@/components/blocks/hero-34';
 import PositionCard from '@/components/client/PositionCard';
 import MaterialMiniCard from '@/components/client/MaterialMiniCard';
 import {
@@ -34,15 +34,6 @@ function getGreeting(): string {
   if (hour < 12) return 'Good morning';
   if (hour < 18) return 'Good afternoon';
   return 'Good evening';
-}
-
-function formatDate(): string {
-  return new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
 }
 
 function buildAnalyticsSeries(pts: { date: string; value: number }[]) {
@@ -154,17 +145,41 @@ export default function ClientDashboard() {
     [portfolioHistoryServer],
   );
 
-  // Sparkline data for Total Return card (last 30 points)
-  const sparklineData = useMemo(() => {
-    return portfolioHistoryServer.slice(-30).map(p => ({ value: p.value }));
-  }, [portfolioHistoryServer]);
-
-  // Mini bar distribution for Total Invested card
-  const miniBars = useMemo(() => {
-    const amounts = clientDeals.map(cd => cd.investment.amount);
-    const max = Math.max(...amounts, 1);
-    return amounts.map(a => a / max);
-  }, [clientDeals]);
+  // Hero-34: приветствие + табы четырёх метрик (ReactBits Pro, WebGL-фон)
+  const heroMetrics = useMemo<Hero34Metric[]>(() => {
+    const balance = serverTotals?.availableBalance ?? 0;
+    const pnlPercent = totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0;
+    return [
+      {
+        name: 'Portfolio Value',
+        value: formatCurrency(portfolioValue),
+        status: formatCurrency(portfolioValue),
+        detail: `Total market value of your positions across ${clientDeals.length} deals.`,
+        sea: { height: 0.95, chop: 0.55, speed: 0.95, foam: 0.8 },
+      },
+      {
+        name: 'Total Invested',
+        value: formatCurrency(totalInvested),
+        status: formatCurrency(totalInvested),
+        detail: 'Total amount you have invested across all deals.',
+        sea: { height: 0.62, chop: 1.2, speed: 1.15, foam: 1.25 },
+      },
+      {
+        name: 'Total Return',
+        value: `${isProfit ? '+' : ''}${formatPercent(pnlPercent)}`,
+        status: `${isProfit ? '+' : ''}${formatPercent(pnlPercent)}`,
+        detail: `${isProfit ? '+' : ''}${formatCurrency(totalPnl)} unrealized ${isProfit ? 'gain' : 'loss'} across all positions.`,
+        sea: { height: 1.3, chop: 0.8, speed: 0.88, foam: 1.1 },
+      },
+      {
+        name: 'Available Balance',
+        value: formatCurrency(balance),
+        status: formatCurrency(balance),
+        detail: 'Available for reinvestment.',
+        sea: { height: 2.0, chop: 1.05, speed: 0.72, foam: 2.2 },
+      },
+    ];
+  }, [portfolioValue, totalInvested, totalPnl, isProfit, clientDeals.length, serverTotals]);
 
   // Materials — приходят агрегатным эндпоинтом (документы сделок-участий)
   const clientMaterials = useMemo(() => {
@@ -244,64 +259,17 @@ function ActivityRow({ activity, index }: { activity: ActivityItem; index: numbe
         className="mx-auto"
         style={{ maxWidth: 1200 }}
       >
-        {/* Hero: Animated greeting */}
-        <motion.section variants={itemVariants} className="mb-10">
-          <motion.h2
-            className="text-h2"
-            style={{ color: '#F5F5F0', marginBottom: 8 }}
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] }}
-          >
-            {getGreeting()}, {(user?.name || activeClient?.name || 'User').split(' ')[0]}
-          </motion.h2>
-          <motion.p
-            className="text-body-l"
-            style={{ color: '#8A8A93' }}
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.1, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] }}
-          >
-            Here&apos;s how your investments are performing &mdash; {formatDate()}
-          </motion.p>
+        {/* Hero — ReactBits Pro hero-34: приветствие + табы метрик (WebGL) */}
+        <motion.section
+          variants={itemVariants}
+          className="mb-10"
+          style={{ borderRadius: 16, overflow: 'hidden', border: '1px solid rgba(255,255,255,0.08)' }}
+        >
+          <Hero34
+            greeting={`${getGreeting()}, ${(user?.name || activeClient?.name || 'User').split(' ')[0]}`}
+            metrics={heroMetrics}
+          />
         </motion.section>
-
-        {/* Key Metrics Row — ТЗ-16: добавлена карточка свободных средств */}
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 mb-10">
-          <PortfolioMetricCard
-            label="Portfolio Value"
-            value={formatCurrency(portfolioValue)}
-            subValue={isProfit ? `+${formatCurrency(totalPnl)} total gain` : `${formatCurrency(totalPnl)} total loss`}
-            isPositive={isProfit}
-            sparklineData={sparklineData}
-            accentColor="green"
-            index={0}
-          />
-          <PortfolioMetricCard
-            label="Total Invested"
-            value={formatCurrency(totalInvested)}
-            accentColor="gold"
-            index={1}
-            miniBars={miniBars}
-          />
-          <PortfolioMetricCard
-            label="Total Return"
-            value={formatPercent((totalPnl / totalInvested) * 100)}
-            subValue={`${isProfit ? '+' : ''}${formatCurrency(totalPnl)}`}
-            isPositive={isProfit}
-            accentColor={isProfit ? 'green' : 'red'}
-            index={2}
-          />
-          {/* ТЗ-16: свободные средства (выходы из сделок) */}
-          <PortfolioMetricCard
-            label="Available Balance"
-            value={formatCurrency(serverTotals?.availableBalance ?? 0)}
-            subValue="available for reinvestment"
-            neutralSub
-            accentColor="gold"
-            index={3}
-          />
-        </section>
 
         {/* Portfolio Performance — ReactBits Pro analytics-2 на реальных данных */}
         <motion.section variants={itemVariants} className="mb-10">
