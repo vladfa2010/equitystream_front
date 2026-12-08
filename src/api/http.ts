@@ -34,6 +34,10 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}): Pro
  * («Conflict») — используем только как fallback.
  */
 export function extractErrorMessage(err: any, status: number): string {
+  // Конверт фильтра бэкенда: message="Validation failed", а конкретные
+  // ошибки полей — в details.errors (массив) — показываем именно их
+  const fieldErrors = err?.details?.errors;
+  if (Array.isArray(fieldErrors) && fieldErrors.length > 0) return fieldErrors.join('; ');
   const m = err?.message;
   if (Array.isArray(m) && m.length > 0) return m.join('; ');
   if (m && typeof m === 'object' && typeof m.message === 'string') return m.message;
