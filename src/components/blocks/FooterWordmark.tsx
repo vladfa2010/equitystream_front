@@ -122,7 +122,7 @@ export default function FooterWordmark({ wordmark = "EquityStream", className }:
         {...wordmarkMotion}
         className={`${wordmarkClass} dark:hidden`}
         style={{
-          fontSize: "clamp(64px, 22cqw, 340px)",
+          fontSize: "clamp(48px, 12.5cqw, 200px)",
           color: "transparent",
           WebkitTextStroke: "1px rgba(0,0,0,0.18)",
         }}
@@ -134,7 +134,7 @@ export default function FooterWordmark({ wordmark = "EquityStream", className }:
         {...wordmarkMotion}
         className={`${wordmarkClass} hidden dark:block`}
         style={{
-          fontSize: "clamp(64px, 22cqw, 340px)",
+          fontSize: "clamp(48px, 12.5cqw, 200px)",
           color: "transparent",
           WebkitTextStroke: "1px rgba(255,255,255,0.16)",
         }}
@@ -147,7 +147,7 @@ export default function FooterWordmark({ wordmark = "EquityStream", className }:
         {...wordmarkMotion}
         className={`${wordmarkClass} text-neutral-950 dark:text-white`}
         style={{
-          fontSize: "clamp(64px, 22cqw, 340px)",
+          fontSize: "clamp(48px, 12.5cqw, 200px)",
           WebkitMaskImage: maskAt(-9999, -9999),
           maskImage: maskAt(-9999, -9999),
           WebkitMaskRepeat: "no-repeat",
