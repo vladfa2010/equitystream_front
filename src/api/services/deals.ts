@@ -97,8 +97,18 @@ export const dealsApi = {
       signal,
     });
     if (!res.ok) {
-      const err = await res.json().catch(() => ({ error: 'Upload failed' }));
-      throw new Error(extractErrorMessage(err, res.status));
+      // Бэкенд отдаёт JSON с текстом; НЕ-JSON (HTML) от 413 = отказал прокси
+      // (nginx client_max_body_size), до API запрос не дошёл
+      const text = await res.text().catch(() => '');
+      let message: string;
+      try {
+        message = extractErrorMessage(JSON.parse(text), res.status);
+      } catch {
+        message = res.status === 413
+          ? 'The file was rejected before reaching the server (HTTP 413). If it is under 50 MB, the proxy size limit is too low — contact the administrator.'
+          : `Upload failed (HTTP ${res.status})`;
+      }
+      throw new Error(message);
     }
     return unwrap<{ url: string }>(res);
   },
