@@ -73,12 +73,12 @@ export default function PositionCard({ deal, investment, index = 0 }: PositionCa
         background: 'var(--glass-bg)',
         backdropFilter: 'var(--glass-blur)',
         WebkitBackdropFilter: 'var(--glass-blur)',
-        // С обложкой периметральную рамку убираем: полупрозрачная
-        // стеклянная обводка поверх картинки даёт «пиксели» по краям
-        // (картинка просвечивает сквозь rgba-бордер). Остаётся только
-        // левая акцентная полоса P&L. Без обложки — обычный glass.
+        // С обложкой периметральную рамку и левую P&L-полосу убираем:
+        // полупрозрачные рамки поверх картинки дают «пиксели» по краям,
+        // а цветная полоса слева ломает чистый вид фото. Без обложки —
+        // обычный glass с акцентом слева.
         border: deal.coverUrl ? 'none' : '1px solid var(--glass-border)',
-        borderLeft: `3px solid ${leftBorderColor}`,
+        borderLeft: deal.coverUrl ? 'none' : `3px solid ${leftBorderColor}`,
         borderRadius: 16,
         padding: 24,
         boxShadow: 'var(--glass-shadow)',
