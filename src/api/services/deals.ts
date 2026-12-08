@@ -110,7 +110,11 @@ export const dealsApi = {
       }
       throw new Error(message);
     }
-    return unwrap<{ url: string }>(res);
+    // ВАЖНО: unwrap ждёт РАСПАРСЕННЫЙ JSON, а не Response — иначе data
+    // не находится, unwrap возвращает сам Response и деструктуризация
+    // { url } берёт Response.url (адрес запроса) вместо ключа из тела.
+    const data = await res.json();
+    return unwrap<{ url: string }>(data);
   },
 
   /** URL отдачи обложки сделки (авторизованный эндпоинт, 302/signed). */
