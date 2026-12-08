@@ -1,5 +1,7 @@
 "use client";
 
+// Хиро дашборда с табами метрик и WebGL-фоном. Основан на ReactBits Pro
+// «hero-34» (лицензия проекта), адаптирован под пропсы greeting/metrics.
 import { motion, useReducedMotion, type Variants } from "motion/react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import * as THREE from "three";
@@ -11,7 +13,7 @@ interface Sea {
   foam: number;
 }
 
-export interface Hero34Metric {
+export interface DashboardHeroMetric {
   name: string;
   value: string;
   status: string;
@@ -21,15 +23,15 @@ export interface Hero34Metric {
   place?: string;
 }
 
-export interface Hero34Props {
+export interface DashboardHeroProps {
   /** Приветствие над заголовком, напр. «Good evening, Vladislav» */
   greeting?: string;
   /** Метрики-табы (ожидается 4); без пропса — демо-данные блока */
-  metrics?: Hero34Metric[];
+  metrics?: DashboardHeroMetric[];
   className?: string;
 }
 
-const DEMO_METRICS: Hero34Metric[] = [
+const DEMO_METRICS: DashboardHeroMetric[] = [
   {
     name: "Uluwatu",
     place: "Bali",
@@ -701,7 +703,7 @@ const rise: Variants = {
   },
 };
 
-export function Hero34({ greeting, metrics, className }: Hero34Props = {}) {
+export function DashboardHero({ greeting, metrics, className }: DashboardHeroProps = {}) {
   const items = metrics ?? DEMO_METRICS;
   const reduceMotion = useReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);
@@ -852,4 +854,4 @@ export function Hero34({ greeting, metrics, className }: Hero34Props = {}) {
   );
 }
 
-export default Hero34;
+export default DashboardHero;

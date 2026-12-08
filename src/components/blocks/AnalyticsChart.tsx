@@ -1,5 +1,7 @@
 "use client";
 
+// График аналитики портфеля. Основан на ReactBits Pro «analytics-2»
+// (лицензия проекта), адаптирован под пропсы с реальными данными.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { area, curveMonotoneX, line } from "d3-shape";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -151,12 +153,12 @@ function Delta({ value }: { value: number }) {
 const RANGES = ["7D", "30D", "12M"] as const;
 type Range = (typeof RANGES)[number];
 
-export interface Analytics2Series {
+export interface AnalyticsChartSeries {
   values: number[];
   labels: string[];
 }
 
-export interface Analytics2Props {
+export interface AnalyticsChartProps {
   /** Заголовок главного показателя, по умолчанию «Net revenue» */
   title?: string;
   /**
@@ -164,10 +166,10 @@ export interface Analytics2Props {
    * только для переданных периодов; у периода без точек (values пустой)
    * вместо графика показывается честный пустой стейт.
    */
-  series: Partial<Record<Range, Analytics2Series>>;
+  series: Partial<Record<Range, AnalyticsChartSeries>>;
 }
 
-export default function Analytics2({ title = "Net revenue", series }: Analytics2Props) {
+export default function AnalyticsChart({ title = "Net revenue", series }: AnalyticsChartProps) {
   const availableRanges = RANGES.filter((r) => series[r]);
   const [range, setRange] = useState<Range>(availableRanges[0] ?? "30D");
   const [active, setActive] = useState<number | null>(null);

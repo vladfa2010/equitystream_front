@@ -3,8 +3,8 @@ import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Clock, FileText, Download } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import Layout from '@/components/Layout';
-import Analytics2 from '@/components/blocks/analytics-2';
-import { Hero34, type Hero34Metric } from '@/components/blocks/hero-34';
+import AnalyticsChart from '@/components/blocks/AnalyticsChart';
+import { DashboardHero, type DashboardHeroMetric } from '@/components/blocks/DashboardHero';
 import PositionCard from '@/components/client/PositionCard';
 import MaterialMiniCard from '@/components/client/MaterialMiniCard';
 import {
@@ -146,7 +146,7 @@ export default function ClientDashboard() {
   );
 
   // Hero-34: приветствие + табы четырёх метрик (ReactBits Pro, WebGL-фон)
-  const heroMetrics = useMemo<Hero34Metric[]>(() => {
+  const heroMetrics = useMemo<DashboardHeroMetric[]>(() => {
     const balance = serverTotals?.availableBalance ?? 0;
     const pnlPercent = totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0;
     return [
@@ -265,7 +265,7 @@ function ActivityRow({ activity, index }: { activity: ActivityItem; index: numbe
           className="mb-10"
           style={{ borderRadius: 16, overflow: 'hidden', border: '1px solid rgba(255,255,255,0.08)' }}
         >
-          <Hero34
+          <DashboardHero
             greeting={`${getGreeting()}, ${(user?.name || activeClient?.name || 'User').split(' ')[0]}`}
             metrics={heroMetrics}
           />
@@ -278,7 +278,7 @@ function ActivityRow({ activity, index }: { activity: ActivityItem; index: numbe
             <p className="text-body" style={{ color: '#8A8A93' }}>Daily portfolio value based on deal prices</p>
           </div>
           <div style={{ borderRadius: 16, overflow: 'hidden', border: '1px solid rgba(255,255,255,0.08)' }}>
-            <Analytics2 title="Portfolio value" series={analyticsSeries} />
+            <AnalyticsChart title="Portfolio value" series={analyticsSeries} />
           </div>
         </motion.section>
 
