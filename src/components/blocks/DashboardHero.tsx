@@ -739,6 +739,67 @@ export function DashboardHero({ greeting, headline, metrics, className }: Dashbo
     oceanRef.current?.setSea(items[active]?.sea ?? items[0].sea);
   }, [active, items]);
 
+  // Акселерометр: наклон телефона модулирует параметры моря.
+  // iOS 13+ требует разрешения по жесту пользователя — показываем
+  // кнопку «Enable tilt». На Android/Desktop события идут без разрешения.
+  const [tiltPrompt, setTiltPrompt] = useState(false);
+  const activeRef = useRef(active);
+  activeRef.current = active;
+
+  useEffect(() => {
+    const DOE = (window as unknown as { DeviceOrientationEvent?: { requestPermission?: () => Promise<string> } }).DeviceOrientationEvent;
+    if (DOE && typeof DOE.requestPermission === "function") {
+      setTiltPrompt(true); // iOS: ждём жест
+    }
+
+    const tilt = { g: 0, b: 0, seen: false };
+    const smooth = { g: 0, b: 0 };
+    let raf = 0;
+
+    const onOrient = (e: DeviceOrientationEvent) => {
+      if (e.gamma == null || e.beta == null) return;
+      tilt.g = Math.max(-1, Math.min(1, e.gamma / 45));
+      tilt.b = Math.max(-1, Math.min(1, (e.beta - 90) / 45));
+      tilt.seen = true;
+    };
+    window.addEventListener("deviceorientation", onOrient);
+
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const ocean = oceanRef.current;
+      if (!ocean || !tilt.seen) return;
+      const sg = smooth.g + (tilt.g - smooth.g) * 0.08;
+      const sb = smooth.b + (tilt.b - smooth.b) * 0.08;
+      if (Math.abs(sg - smooth.g) < 0.001 && Math.abs(sb - smooth.b) < 0.001) return;
+      smooth.g = sg;
+      smooth.b = sb;
+      const base = (itemsRef.current[activeRef.current] ?? itemsRef.current[0]).sea;
+      // наклон вперёд-назад — высота волн, влево-вправо — скорость и рябь
+      ocean.setSea({
+        height: base.height * (1 + Math.abs(sb) * 0.35),
+        chop: base.chop * (1 + Math.abs(sg) * 0.4),
+        speed: base.speed * (1 + sg * 0.35),
+        foam: base.foam * (1 + (Math.abs(sg) + Math.abs(sb)) * 0.15),
+      });
+    };
+    raf = requestAnimationFrame(tick);
+
+    return () => {
+      window.removeEventListener("deviceorientation", onOrient);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  const enableTilt = async () => {
+    try {
+      const DOE = (window as unknown as { DeviceOrientationEvent?: { requestPermission?: () => Promise<string> } }).DeviceOrientationEvent;
+      const res = DOE && DOE.requestPermission ? await DOE.requestPermission() : "granted";
+      if (res === "granted") setTiltPrompt(false);
+    } catch {
+      /* пользователь отказал — кнопка остаётся */
+    }
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     const keys: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
     let next = -1;
@@ -860,6 +921,26 @@ export function DashboardHero({ greeting, headline, metrics, className }: Dashbo
           })}
         </motion.div>
       </motion.div>
+
+      {/* iOS: разрешение на доступ к акселерометру требует жеста */}
+      {tiltPrompt && (
+        <button
+          type="button"
+          onClick={enableTilt}
+          className="absolute bottom-4 right-4 z-20 inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[12px] font-medium"
+          style={{
+            background: "rgba(255,255,255,0.06)",
+            border: "1px solid rgba(255,255,255,0.14)",
+            color: "#F5F5F0",
+            backdropFilter: "blur(8px)",
+          }}
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="M12 2v4M12 18v4M2 12h4M18 12h4" strokeLinecap="round" />
+          </svg>
+          Enable tilt
+        </button>
+      )}
     </section>
   );
 }
