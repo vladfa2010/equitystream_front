@@ -166,9 +166,9 @@ export default function ClientDashboard() {
       },
       {
         name: 'Total Return',
-        value: `${isProfit ? '+' : ''}${formatPercent(pnlPercent)}`,
-        status: `${isProfit ? '+' : ''}${formatPercent(pnlPercent)}`,
-        detail: `${isProfit ? '+' : ''}${formatCurrency(totalPnl)} unrealized ${isProfit ? 'gain' : 'loss'} across all positions.`,
+        value: formatPercent(pnlPercent),
+        status: formatPercent(pnlPercent),
+        detail: `${formatPercent(pnlPercent)} unrealized ${isProfit ? 'gain' : 'loss'} across all positions.`,
         sea: { height: 1.3, chop: 0.8, speed: 0.88, foam: 1.1 },
       },
       {
