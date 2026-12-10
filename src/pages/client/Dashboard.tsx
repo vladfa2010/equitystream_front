@@ -206,7 +206,7 @@ export default function ClientDashboard() {
         description: (
           <>
             {op.note ? <>{op.note} · </> : null}
-            <span style={{ color, fontFamily: "'JetBrains Mono', monospace" }}>
+            <span className="privacy-amount" style={{ color, fontFamily: "'JetBrains Mono', monospace" }}>
               {positive ? '+' : '−'}{formatCurrency(op.amount)}
             </span>
           </>
