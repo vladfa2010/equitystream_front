@@ -858,7 +858,7 @@ export function DashboardHero({ greeting, headline, metrics, className }: Dashbo
                     index === active ? "opacity-100" : "opacity-0"
                   }`}
                 >
-                  {item.name} is <span className="text-[#c4650a] dark:text-[#ffb04f]">{item.status}</span>.
+                  {item.name} is <span className="text-[#c4650a] dark:text-[#ffb04f] privacy-amount">{item.status}</span>.
                 </span>
               ))
             )}
@@ -905,7 +905,7 @@ export function DashboardHero({ greeting, headline, metrics, className }: Dashbo
                     selected
                       ? "text-[#c4650a] dark:text-[#ffb04f]"
                       : "text-neutral-400 group-hover:text-neutral-700 dark:text-neutral-500 dark:group-hover:text-neutral-300"
-                  }`}
+                  }${selected ? " privacy-amount" : ""}`}
                 >
                   {item.value}
                 </span>

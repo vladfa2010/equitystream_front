@@ -157,19 +157,19 @@ export default function PositionCard({ deal, investment, index = 0 }: PositionCa
       <div className="grid grid-cols-2 gap-4 mb-4">
         <div>
           <p className="text-caption" style={{ color: '#55555E', marginBottom: 4 }}>Invested</p>
-          <p className="text-mono-m" style={{ color: '#F5F5F0' }}>{formatCurrency(investment.amount)}</p>
+          <p className="text-mono-m privacy-amount" style={{ color: '#F5F5F0' }}>{formatCurrency(investment.amount)}</p>
         </div>
         <div>
           <p className="text-caption" style={{ color: '#55555E', marginBottom: 4 }}>Current Value</p>
-          <p className="text-mono-m" style={{ color: '#F5F5F0' }}>{formatCurrency(currentValue)}</p>
+          <p className="text-mono-m privacy-amount" style={{ color: '#F5F5F0' }}>{formatCurrency(currentValue)}</p>
         </div>
         <div>
           <p className="text-caption" style={{ color: '#55555E', marginBottom: 4 }}>Entry Price</p>
-          <p className="text-mono-s" style={{ color: '#F5F5F0' }}>${investment.entryPrice.toFixed(2)}</p>
+          <p className="text-mono-s privacy-amount" style={{ color: '#F5F5F0' }}>${investment.entryPrice.toFixed(2)}</p>
         </div>
         <div>
           <p className="text-caption" style={{ color: '#55555E', marginBottom: 4 }}>Current Price</p>
-          <p className="text-mono-s" style={{ color: '#F5F5F0' }}>${deal.currentPrice.toFixed(2)}</p>
+          <p className="text-mono-s privacy-amount" style={{ color: '#F5F5F0' }}>${deal.currentPrice.toFixed(2)}</p>
         </div>
       </div>
 
@@ -177,12 +177,12 @@ export default function PositionCard({ deal, investment, index = 0 }: PositionCa
       <div className="flex items-center gap-2 mb-4">
         {isProfit ? <TrendingUp size={16} color="#10B981" /> : <TrendingDown size={16} color="#EF4444" />}
         <span
-          className="text-mono-m"
+          className="text-mono-m privacy-amount"
           style={{ color: isProfit ? '#10B981' : '#EF4444' }}
         >
           {formatPercent(pnlPercent)}
         </span>
-        <span className="text-caption" style={{ color: '#55555E' }}>
+        <span className="text-caption privacy-amount" style={{ color: '#55555E' }}>
           ({isProfit ? '+' : ''}{formatCurrency(pnl)})
         </span>
       </div>

@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Clock, FileText, Download, Plus, Minus, Briefcase, Undo2, Percent, DollarSign } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, FileText, Download, Plus, Minus, Briefcase, Undo2, Percent, DollarSign, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import Layout from '@/components/Layout';
 import AnalyticsChart from '@/components/blocks/AnalyticsChart';
@@ -78,6 +78,15 @@ export default function ClientDashboard() {
   const [myDocuments, setMyDocuments] = useState<MaterialResponse[]>([]);
   /** Реальная история портфеля от сервера (price_history), без моков */
   const [portfolioHistoryServer, setPortfolioHistoryServer] = useState<{ date: string; value: number }[]>([]);
+  // Режим приватности: суммы на главной по умолчанию заблюрены,
+  // разблюриваются глазиком в хиро. Выбор запоминается в localStorage.
+  const [privacyOn, setPrivacyOn] = useState(() => localStorage.getItem('privacy-blur') !== '0');
+  const togglePrivacy = () => {
+    setPrivacyOn((prev) => {
+      localStorage.setItem('privacy-blur', prev ? '0' : '1');
+      return !prev;
+    });
+  };
 
   // Load real data from API on mount
   useEffect(() => {
@@ -283,13 +292,13 @@ function ActivityRow({ activity, index }: { activity: ActivityItem; index: numbe
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className="mx-auto"
+        className={"mx-auto" + (privacyOn ? " privacy-on" : "")}
         style={{ maxWidth: 1200 }}
       >
         {/* Hero — ReactBits Pro hero-34: приветствие + табы метрик (WebGL) */}
         <motion.section
           variants={itemVariants}
-          className="mb-10"
+          className="relative mb-10"
           style={{ borderRadius: 16, overflow: 'hidden', border: '1px solid rgba(255,255,255,0.08)' }}
         >
           <DashboardHero
@@ -297,6 +306,22 @@ function ActivityRow({ activity, index }: { activity: ActivityItem; index: numbe
             headline={{ name: 'Portfolio Value', status: formatCurrency(portfolioValue) }}
             metrics={heroMetrics}
           />
+          <button
+            type="button"
+            onClick={togglePrivacy}
+            aria-label={privacyOn ? 'Show amounts' : 'Hide amounts'}
+            title={privacyOn ? 'Show amounts' : 'Hide amounts'}
+            className="absolute top-3 right-3 z-30 flex h-9 w-9 items-center justify-center rounded-full transition-colors"
+            style={{
+              background: 'rgba(255,255,255,0.06)',
+              border: '1px solid rgba(255,255,255,0.14)',
+              color: privacyOn ? '#8A8A93' : '#B8A14E',
+              backdropFilter: 'blur(8px)',
+              cursor: 'pointer',
+            }}
+          >
+            {privacyOn ? <EyeOff size={15} /> : <Eye size={15} />}
+          </button>
         </motion.section>
 
         {/* Portfolio Performance — ReactBits Pro analytics-2 на реальных данных */}

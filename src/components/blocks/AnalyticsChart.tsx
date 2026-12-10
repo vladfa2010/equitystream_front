@@ -259,7 +259,7 @@ export default function AnalyticsChart({ title = "Net revenue", series }: Analyt
               <div className="min-w-0">
                 <p className={statLabel}>{title}</p>
                 <div className="mt-1 flex flex-wrap items-baseline gap-2.5">
-                  <p className={cx(typeStatLg, text1)}>${grouped(shown)}</p>
+                  <p className={cx(typeStatLg, text1, "privacy-amount")}>${grouped(shown)}</p>
                   {empty ? null : active === null ? (
                     <p className={statDelta}>
                       <Delta value={delta} />
@@ -456,7 +456,7 @@ export default function AnalyticsChart({ title = "Net revenue", series }: Analyt
                 className={cx(statCell, cornerSm, "ps-3 pe-3")}
               >
                 <p className={cx(statLabel, "truncate")}>{stat.label}</p>
-                <p className={statValueSm}>{empty ? "—" : `$${grouped(stat.value)}`}</p>
+                <p className={cx(statValueSm, "privacy-amount")}>{empty ? "—" : `$${grouped(stat.value)}`}</p>
               </div>
             ))}
           </div>

@@ -337,3 +337,15 @@
     --rb-r-6xl: calc(var(--rb-radius) + min(16px, var(--rb-radius) * 3));
     --rb-r-full: max(var(--rb-radius) * 1.5, (var(--rb-radius) - 8px) * 999);
 }
+/* Режим приватности: суммы на главной заблюрены, разблюриваются
+   глазиком в хиро. Метка — класс .privacy-amount на элементе с суммой,
+   переключение — класс .privacy-on на корне страницы. */
+.privacy-amount {
+  transition: filter 0.4s ease;
+  display: inline-block;
+}
+.privacy-on .privacy-amount {
+  filter: blur(14px);
+  user-select: none;
+  pointer-events: none;
+}
