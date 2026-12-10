@@ -793,6 +793,37 @@ export function DashboardHero({ greeting, headline, metrics, className }: Dashbo
     };
   }, []);
 
+  // Авто-перебор табов: раз в 5–9 с (случайно, без ритма) «симулируется
+  // клик» по случайному табу — волны плавно меняются, chill-вайб.
+  // Пауза, пока курсор на хиро (пользователь сам выбирает), и при
+  // reduced motion.
+  useEffect(() => {
+    if (reduceMotion) return;
+    const section = sectionRef.current;
+    if (!section) return;
+    let timer = 0;
+    let hovered = false;
+    const fire = () => {
+      const len = itemsRef.current.length;
+      if (len > 1 && !hovered) {
+        let next = Math.floor(Math.random() * len);
+        if (next === activeRef.current) next = (next + 1) % len;
+        setActive(next);
+      }
+      timer = window.setTimeout(fire, 5000 + Math.random() * 4000);
+    };
+    const onEnter = () => { hovered = true; };
+    const onLeave = () => { hovered = false; };
+    section.addEventListener("pointerenter", onEnter);
+    section.addEventListener("pointerleave", onLeave);
+    timer = window.setTimeout(fire, 6000);
+    return () => {
+      window.clearTimeout(timer);
+      section.removeEventListener("pointerenter", onEnter);
+      section.removeEventListener("pointerleave", onLeave);
+    };
+  }, [reduceMotion]);
+
   const enableTilt = async () => {
     try {
       const DOE = (window as unknown as { DeviceOrientationEvent?: { requestPermission?: () => Promise<string> } }).DeviceOrientationEvent;
