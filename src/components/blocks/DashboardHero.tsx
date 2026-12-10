@@ -748,7 +748,10 @@ export function DashboardHero({ greeting, headline, metrics, className }: Dashbo
 
   useEffect(() => {
     const DOE = (window as unknown as { DeviceOrientationEvent?: { requestPermission?: () => Promise<string> } }).DeviceOrientationEvent;
-    if (DOE && typeof DOE.requestPermission === "function") {
+    // requestPermission есть и в десктопном Chrome — показываем кнопку
+    // только на iOS (где без жеста события ориентации не приходят)
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    if (isIOS && DOE && typeof DOE.requestPermission === "function") {
       setTiltPrompt(true); // iOS: ждём жест
     }
 
