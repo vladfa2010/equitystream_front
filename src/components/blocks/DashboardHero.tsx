@@ -850,7 +850,7 @@ export function DashboardHero({ greeting, headline, metrics, className }: Dashbo
             {headline ? (
               <span>
                 {headline.name} is{" "}
-                <span className="text-[#c4650a] dark:text-[#ffb04f] privacy-amount">{headline.status}</span>.
+                <span className="text-[#c4650a] dark:text-[#ffb04f] privacy-amount">{headline.status}</span>
               </span>
             ) : (
               items.map((item, index) => (
@@ -861,7 +861,7 @@ export function DashboardHero({ greeting, headline, metrics, className }: Dashbo
                     index === active ? "opacity-100" : "opacity-0"
                   }`}
                 >
-                  {item.name} is <span className="text-[#c4650a] dark:text-[#ffb04f] privacy-amount">{item.status}</span>.
+                  {item.name} is <span className="text-[#c4650a] dark:text-[#ffb04f] privacy-amount">{item.status}</span>
                 </span>
               ))
             )}
