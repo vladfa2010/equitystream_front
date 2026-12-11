@@ -793,34 +793,43 @@ export function DashboardHero({ greeting, headline, metrics, className }: Dashbo
     };
   }, []);
 
-  // Авто-перебор табов: раз в 5–9 с (случайно, без ритма) «симулируется
-  // клик» по случайному табу — волны плавно меняются, chill-вайб.
-  // Пауза, пока курсор на хиро (пользователь сам выбирает), и при
-  // reduced motion.
+  // Ambient-взаимодействие с океаном (НЕ с табами/метриками): раз в
+  // 5–9 с (случайно, без ритма) в случайной точке поля анимации
+  // «вспахивается» ряби — тот же механизм, что при реальном касании
+  // пользователя. Событие dispatch-ится на фон океана, UI-контролы не
+  // трогаем, реальный указатель пользователя — в приоритете.
   useEffect(() => {
     if (reduceMotion) return;
     const section = sectionRef.current;
     if (!section) return;
     let timer = 0;
-    let hovered = false;
+    let lastRealMove = 0;
+    const onRealMove = () => { lastRealMove = performance.now(); };
+    section.addEventListener("pointermove", onRealMove, { passive: true });
+
     const fire = () => {
-      const len = itemsRef.current.length;
-      if (len > 1 && !hovered) {
-        let next = Math.floor(Math.random() * len);
-        if (next === activeRef.current) next = (next + 1) % len;
-        setActive(next);
+      const rect = section.getBoundingClientRect();
+      // середина поля анимации: не залезая на заголовок и табы
+      const x = rect.left + rect.width * (0.15 + Math.random() * 0.7);
+      const y = rect.top + rect.height * (0.35 + Math.random() * 0.4);
+      // не перебиваем живое взаимодействие
+      if (performance.now() - lastRealMove > 2500) {
+        section.dispatchEvent(new PointerEvent("pointerdown", {
+          bubbles: true,
+          cancelable: true,
+          isPrimary: true,
+          pointerId: 99001,
+          pointerType: "mouse",
+          clientX: x,
+          clientY: y,
+        }));
       }
       timer = window.setTimeout(fire, 5000 + Math.random() * 4000);
     };
-    const onEnter = () => { hovered = true; };
-    const onLeave = () => { hovered = false; };
-    section.addEventListener("pointerenter", onEnter);
-    section.addEventListener("pointerleave", onLeave);
-    timer = window.setTimeout(fire, 6000);
+    timer = window.setTimeout(fire, 4500);
     return () => {
       window.clearTimeout(timer);
-      section.removeEventListener("pointerenter", onEnter);
-      section.removeEventListener("pointerleave", onLeave);
+      section.removeEventListener("pointermove", onRealMove);
     };
   }, [reduceMotion]);
 
