@@ -245,8 +245,9 @@ export default function ClientDealView() {
             <h3 className="text-h3 mb-4" style={{ color: '#F5F5F0' }}>Company Information</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {deal.links.map((link) => {
-                let host = '';
-                try { host = new URL(link.url).hostname; } catch { /* noop */ }
+                // подпись — домен/путь как есть (кириллические домены
+                // new URL().hostname отдаёт в punycode — показываем текст ссылки)
+                const pretty = link.url.replace(/^https?:\/\//, '');
                 return (
                   <a
                     key={link.id}
@@ -263,7 +264,7 @@ export default function ClientDealView() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-[14px] font-semibold truncate" style={{ color: '#F5F5F0' }}>{link.title}</p>
-                      {host && <p className="text-[12px] truncate" style={{ color: '#55555E' }}>{host}</p>}
+                      <p className="text-[12px] truncate" style={{ color: '#55555E' }}>{pretty}</p>
                     </div>
                     <ExternalLink size={15} style={{ color: '#8A8A93' }} className="flex-shrink-0 transition-colors group-hover:text-[#B8A14E]" />
                   </a>
