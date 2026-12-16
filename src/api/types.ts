@@ -25,6 +25,8 @@ export interface DealLink {
   id: string;
   title: string;
   url: string;
+  /** Ключ картинки баннера (uploads/...), null — без картинки */
+  imageUrl: string | null;
 }
 
 // ===== DEALS =====

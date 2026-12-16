@@ -41,6 +41,10 @@ function unwrap<T>(res: any): T {
   return res as T;
 }
 
+/** Отдача картинки баннера по ключу (same-origin, авторизованный). */
+export const bannerImageUrl = (key: string): string =>
+  `${API_URL}/deals/images/by-key?key=${encodeURIComponent(key)}`;
+
 export const dealsApi = {
   getAll: async (params?: { status?: string; clientId?: string }): Promise<DealResponse[]> => {
     const query = new URLSearchParams();
@@ -122,8 +126,8 @@ export const dealsApi = {
   coverUrl: (dealId: string, cacheBust?: string): string =>
     `${API_URL}/deals/${dealId}/cover${cacheBust ? `?t=${encodeURIComponent(cacheBust)}` : ''}`,
 
-  // ─── Info banner links (admin) ───
-  addLink: async (dealId: string, data: { title: string; url: string }): Promise<DealLink> => {
+// ─── Info banner links (admin) ───
+  addLink: async (dealId: string, data: { title: string; url: string; imageUrl?: string }): Promise<DealLink> => {
     const res = await fetchWithAuth(`/deals/${dealId}/links`, {
       method: 'POST',
       body: JSON.stringify(data),
@@ -131,7 +135,7 @@ export const dealsApi = {
     return unwrap<DealLink>(res);
   },
 
-  updateLink: async (linkId: string, data: { title?: string; url?: string }): Promise<DealLink> => {
+  updateLink: async (linkId: string, data: { title?: string; url?: string; imageUrl?: string | null }): Promise<DealLink> => {
     const res = await fetchWithAuth(`/deals/links/${linkId}`, {
       method: 'PATCH',
       body: JSON.stringify(data),

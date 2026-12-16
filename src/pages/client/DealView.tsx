@@ -14,6 +14,7 @@ import {
 } from 'recharts';
 import Layout from '@/components/Layout';
 import { dealsApi, authApi } from '@/api';
+import { bannerImageUrl } from '@/api/services/deals';
 import type { DealMarketResponse, DealExitItem, AuthUser } from '@/api';
 import type { DealResponse, PriceHistoryItem } from '@/api';
 import { formatCurrency, formatPercent } from '@/data/mockData';
@@ -243,10 +244,9 @@ export default function ClientDealView() {
             className="mb-8"
           >
             <h3 className="text-h3 mb-4" style={{ color: '#F5F5F0' }}>Company Information</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {deal.links.map((link) => {
-                // подпись — домен/путь как есть (кириллические домены
-                // new URL().hostname отдаёт в punycode — показываем текст ссылки)
+            <div className={`grid gap-4 ${(deal.links!.length) === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
+              {deal.links!.map((link) => {
+                // подпись — домен/путь как есть (кириллица вместо punycode)
                 const pretty = link.url.replace(/^https?:\/\//, '');
                 return (
                   <a
@@ -254,19 +254,32 @@ export default function ClientDealView() {
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="glass-panel p-5 flex items-center gap-4 transition-all duration-200 hover:border-[rgba(184,161,78,0.4)] group"
+                    className="relative overflow-hidden rounded-2xl group block transition-all duration-200 hover:border-[rgba(184,161,78,0.45)]"
+                    style={{
+                      height: (deal.links!.length) === 1 ? 170 : 136,
+                      border: '1px solid rgba(255,255,255,0.08)',
+                      background: 'rgba(255,255,255,0.03)',
+                    }}
                   >
-                    <div
-                      className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
-                      style={{ background: 'rgba(184,161,78,0.12)', border: '1px solid rgba(184,161,78,0.2)' }}
-                    >
-                      <FileText size={18} style={{ color: '#B8A14E' }} />
+                    {link.imageUrl && (
+                      <>
+                        <img src={bannerImageUrl(link.imageUrl)} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                        <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(10,10,15,0.88) 0%, rgba(10,10,15,0.5) 55%, rgba(10,10,15,0.25) 100%)' }} />
+                      </>
+                    )}
+                    <div className="relative h-full flex items-center gap-4 px-5">
+                      <div
+                        className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
+                        style={{ background: 'rgba(184,161,78,0.12)', border: '1px solid rgba(184,161,78,0.2)' }}
+                      >
+                        {link.imageUrl ? <FileText size={18} style={{ color: '#B8A14E' }} /> : <Globe size={18} style={{ color: '#B8A14E' }} />}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[15px] font-semibold truncate" style={{ color: '#F5F5F0' }}>{link.title}</p>
+                        <p className="text-[12px] truncate" style={{ color: '#8A8A93' }}>{pretty}</p>
+                      </div>
+                      <ExternalLink size={15} style={{ color: '#8A8A93' }} className="flex-shrink-0 transition-colors group-hover:text-[#B8A14E]" />
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[14px] font-semibold truncate" style={{ color: '#F5F5F0' }}>{link.title}</p>
-                      <p className="text-[12px] truncate" style={{ color: '#55555E' }}>{pretty}</p>
-                    </div>
-                    <ExternalLink size={15} style={{ color: '#8A8A93' }} className="flex-shrink-0 transition-colors group-hover:text-[#B8A14E]" />
                   </a>
                 );
               })}

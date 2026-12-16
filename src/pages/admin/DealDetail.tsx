@@ -3,12 +3,12 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft, TrendingUp, TrendingDown, Users, Loader2,
-  Pencil, Trash2, X, Plus, CheckCircle2, Crown, ShieldCheck, ShieldOff, ChevronRight, Upload,
-} from 'lucide-react';
+  Pencil, Trash2, X, Plus, CheckCircle2, Crown, ShieldCheck, ShieldOff, ChevronRight, Upload, Image as ImageIcon } from 'lucide-react';
 import Layout from '@/components/Layout';
 import InstrumentSearchInput from '@/components/admin/InstrumentSearchInput';
 import { formatCurrency, formatPercent } from '@/data/mockData';
 import { dealsApi, clientsApi, authApi } from '@/api';
+import { bannerImageUrl } from '@/api/services/deals';
 import type { DealResponse, ClientResponse, PriceHistoryItem, DealMarketResponse, DealExitItem, ExitAllocationDetail } from '@/api';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -299,7 +299,7 @@ export default function DealDetail() {
   // Локальное состояние: БЕЗ load() после каждой правки — иначе страница
   // перерисовывалась и модалка моргала при переходе между полями.
   const [linksMsg, setLinksMsg] = useState<string | null>(null);
-  const [editLinks, setEditLinks] = useState<{ id: string; title: string; url: string }[]>([]);
+  const [editLinks, setEditLinks] = useState<{ id: string; title: string; url: string; imageUrl: string | null }[]>([]);
 
   const handleAddLink = async () => {
     if (!deal) return;
@@ -323,6 +323,40 @@ export default function DealDetail() {
       setLinksMsg(null);
     } catch (e: any) {
       setLinksMsg(e?.message || 'Failed to update banner.');
+    }
+  };
+
+  // Загрузка/снятие картинки баннера (тот же image-upload, что и обложка)
+  const bannerImageInputRef = useRef<HTMLInputElement>(null);
+  const pendingBannerLinkRef = useRef<string | null>(null);
+
+  const openBannerImagePicker = (linkId: string) => {
+    pendingBannerLinkRef.current = linkId;
+    bannerImageInputRef.current?.click();
+  };
+
+  const handleBannerImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    const linkId = pendingBannerLinkRef.current;
+    if (!file || !linkId) return;
+    try {
+      const { url: key } = await dealsApi.uploadCover(file);
+      const updated = await dealsApi.updateLink(linkId, { imageUrl: key });
+      setEditLinks(prev => prev.map(l => (l.id === linkId ? { ...l, imageUrl: updated.imageUrl } : l)));
+      setLinksMsg(null);
+    } catch (err: any) {
+      setLinksMsg(err?.message || 'Image upload failed.');
+    }
+  };
+
+  const clearBannerImage = async (linkId: string) => {
+    try {
+      await dealsApi.updateLink(linkId, { imageUrl: null });
+      setEditLinks(prev => prev.map(l => (l.id === linkId ? { ...l, imageUrl: null } : l)));
+      setLinksMsg(null);
+    } catch (err: any) {
+      setLinksMsg(err?.message || 'Failed to remove image.');
     }
   };
 
@@ -368,7 +402,7 @@ export default function DealDetail() {
       return null;
     });
     setCoverError(null);
-    setEditLinks((deal.links || []).map((l: any) => ({ id: l.id, title: l.title, url: l.url })));
+    setEditLinks((deal.links || []).map((l: any) => ({ id: l.id, title: l.title, url: l.url, imageUrl: l.imageUrl ?? null })));
     setEditParticipants((deal.investments || []).map((inv: any) => ({
       investmentId: inv.id,
       userId: inv.userId,
@@ -1373,41 +1407,84 @@ export default function DealDetail() {
                       <label className="text-xs mb-2 block" style={{ color: '#8A8A93' }}>
                         Info Banners <span style={{ color: '#55555E' }}>(clickable cards on the client deal page, max 4)</span>
                       </label>
-                      {editLinks.length > 0 && (
-                        <div className="flex gap-2 mb-1 px-0.5">
-                          <span className="w-40 text-[10px] uppercase tracking-wide" style={{ color: '#55555E' }}>Название</span>
-                          <span className="flex-1 text-[10px] uppercase tracking-wide" style={{ color: '#55555E' }}>Ссылка</span>
-                          <span className="w-[64px]" />
-                        </div>
-                      )}
                       {editLinks.map((link) => (
-                        <div key={link.id} className="flex gap-2 mb-2" data-link-row={link.id}>
-                          <input
-                            className="link-title w-40"
-                            defaultValue={link.title}
-                            placeholder="Title"
-                            style={inpBase}
-                            {...inpFocus}
-                            onBlur={() => handleLinkBlur(link)}
-                          />
-                          <input
-                            className="link-url flex-1"
-                            defaultValue={link.url}
-                            placeholder="https://"
-                            style={inpBase}
-                            {...inpFocus}
-                            onBlur={() => handleLinkBlur(link)}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveLink(link.id)}
-                            className="px-3 rounded-lg text-xs font-semibold"
-                            style={{ color: '#EF4444', border: '1px dashed rgba(239,68,68,0.3)' }}
-                          >
-                            Remove
-                          </button>
+                        <div
+                          key={link.id}
+                          data-link-row={link.id}
+                          className="flex gap-3 p-3 mb-3 rounded-xl"
+                          style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}
+                        >
+                          {/* Картинка баннера */}
+                          <div className="flex flex-col items-center gap-1.5 flex-shrink-0">
+                            {link.imageUrl ? (
+                              <div className="w-28 h-16 rounded-lg overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.1)' }}>
+                                <img src={bannerImageUrl(link.imageUrl)} alt="" className="w-full h-full object-cover" />
+                              </div>
+                            ) : (
+                              <div className="w-28 h-16 rounded-lg flex items-center justify-center" style={{ border: '1px dashed rgba(255,255,255,0.15)' }}>
+                                <ImageIcon size={16} style={{ color: '#55555E' }} />
+                              </div>
+                            )}
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => openBannerImagePicker(link.id)}
+                                className="px-2 py-1 rounded-md text-[10px] font-semibold"
+                                style={{ background: 'rgba(255,255,255,0.05)', color: '#8A8A93', border: '1px dashed rgba(255,255,255,0.15)' }}
+                              >
+                                {link.imageUrl ? 'Change' : 'Upload'}
+                              </button>
+                              {link.imageUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() => clearBannerImage(link.id)}
+                                  className="px-2 py-1 rounded-md text-[10px] font-semibold"
+                                  style={{ color: '#EF4444', border: '1px dashed rgba(239,68,68,0.3)' }}
+                                >
+                                  Clear
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          {/* Поля: название + ПОЛНАЯ видимая ссылка */}
+                          <div className="flex-1 min-w-0">
+                            <label className="text-[10px] uppercase tracking-wide block mb-1" style={{ color: '#55555E' }}>Название</label>
+                            <input
+                              className="link-title w-full mb-2"
+                              defaultValue={link.title}
+                              style={inpBase}
+                              {...inpFocus}
+                              onBlur={() => handleLinkBlur(link)}
+                            />
+                            <label className="text-[10px] uppercase tracking-wide block mb-1" style={{ color: '#55555E' }}>Ссылка</label>
+                            <input
+                              className="link-url w-full"
+                              defaultValue={link.url}
+                              dir="ltr"
+                              style={{ ...inpBase, fontFamily: "'JetBrains Mono', monospace", fontSize: 13 }}
+                              {...inpFocus}
+                              onBlur={() => handleLinkBlur(link)}
+                            />
+                          </div>
+                          <div className="flex-shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveLink(link.id)}
+                              className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold"
+                              style={{ color: '#EF4444', border: '1px dashed rgba(239,68,68,0.3)' }}
+                            >
+                              Remove
+                            </button>
+                          </div>
                         </div>
                       ))}
+                      <input
+                        ref={bannerImageInputRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        onChange={handleBannerImageChange}
+                        className="hidden"
+                      />
                       {editLinks.length < 4 && (
                         <button
                           type="button"
