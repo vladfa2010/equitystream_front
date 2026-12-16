@@ -245,11 +245,8 @@ export default function ClientDealView() {
           >
             <h3 className="text-h3 mb-4" style={{ color: '#F5F5F0' }}>Company Information</h3>
             <div className={`grid gap-4 ${(deal.links!.length) === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
-              {deal.links!.map((link) => {
-                // подпись — домен/путь как есть (кириллица вместо punycode)
-                const pretty = link.url.replace(/^https?:\/\//, '');
-                return (
-                  <a
+              {deal.links!.map((link) => (
+                <a
                     key={link.id}
                     href={link.url}
                     target="_blank"
@@ -275,14 +272,12 @@ export default function ClientDealView() {
                         {link.imageUrl ? <FileText size={18} style={{ color: '#B8A14E' }} /> : <Globe size={18} style={{ color: '#B8A14E' }} />}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[15px] font-semibold truncate" style={{ color: '#F5F5F0' }}>{link.title}</p>
-                        <p className="text-[12px] truncate" style={{ color: '#8A8A93' }}>{pretty}</p>
+                        <p className="text-[16px] font-semibold truncate" style={{ color: '#F5F5F0' }}>{link.title}</p>
                       </div>
                       <ExternalLink size={15} style={{ color: '#8A8A93' }} className="flex-shrink-0 transition-colors group-hover:text-[#B8A14E]" />
                     </div>
-                  </a>
-                );
-              })}
+                </a>
+              ))}
             </div>
           </motion.section>
         )}
