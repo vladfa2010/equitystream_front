@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import {
   ArrowLeft, TrendingUp, TrendingDown,
   ExternalLink,
-  Globe, DollarSign, Calendar, Building2, User, Lock,
+  Globe, DollarSign, Calendar, Building2, User, Lock, FileText,
   ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import {
@@ -233,6 +233,45 @@ export default function ClientDealView() {
             </div>
           </div>
         </motion.div>
+
+        {/* Инфо-баннеры: кликабельные карточки со ссылками на инфу по компании */}
+        {deal.links && deal.links.length > 0 && (
+          <motion.section
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.1, ease: easeExpo }}
+            className="mb-8"
+          >
+            <h3 className="text-h3 mb-4" style={{ color: '#F5F5F0' }}>Company Information</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {deal.links.map((link) => {
+                let host = '';
+                try { host = new URL(link.url).hostname; } catch { /* noop */ }
+                return (
+                  <a
+                    key={link.id}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="glass-panel p-5 flex items-center gap-4 transition-all duration-200 hover:border-[rgba(184,161,78,0.4)] group"
+                  >
+                    <div
+                      className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
+                      style={{ background: 'rgba(184,161,78,0.12)', border: '1px solid rgba(184,161,78,0.2)' }}
+                    >
+                      <FileText size={18} style={{ color: '#B8A14E' }} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[14px] font-semibold truncate" style={{ color: '#F5F5F0' }}>{link.title}</p>
+                      {host && <p className="text-[12px] truncate" style={{ color: '#55555E' }}>{host}</p>}
+                    </div>
+                    <ExternalLink size={15} style={{ color: '#8A8A93' }} className="flex-shrink-0 transition-colors group-hover:text-[#B8A14E]" />
+                  </a>
+                );
+              })}
+            </div>
+          </motion.section>
+        )}
 
         {/* My Position Panel */}
         <motion.div

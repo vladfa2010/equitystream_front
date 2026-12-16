@@ -21,6 +21,12 @@ export interface UserDto {
   totpEnabled?: boolean;
 }
 
+export interface DealLink {
+  id: string;
+  title: string;
+  url: string;
+}
+
 // ===== DEALS =====
 export interface ClientAllocationRequest {
   clientId: string;
@@ -114,6 +120,8 @@ export interface DealResponse {
   investments: ClientInvestmentResponse[];
   priceHistory: PriceHistoryItem[];
   materials: MaterialResponse[];
+  /** Инфо-баннеры сделки (внешние ссылки, приходят в деталях) */
+  links?: DealLink[];
   adminNotes?: string | null; // admin-only, stripped by API for non-admins
 }
 

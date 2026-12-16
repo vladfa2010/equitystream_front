@@ -295,6 +295,45 @@ export default function DealDetail() {
     });
   };
 
+  // Инфо-баннеры (внешние ссылки) — операции сразу на сервере, не ждём Save
+  const [linksMsg, setLinksMsg] = useState<string | null>(null);
+
+  const handleAddLink = async () => {
+    if (!deal) return;
+    try {
+      await dealsApi.addLink(deal.id, { title: 'Company info', url: 'https://инвестиционно.рф' });
+      setLinksMsg(null);
+      await load();
+    } catch (e: any) {
+      setLinksMsg(e?.message || 'Failed to add banner.');
+    }
+  };
+
+  const handleLinkBlur = async (link: { id: string; title: string; url: string }) => {
+    if (!deal) return;
+    const row = document.querySelector(`[data-link-row="${link.id}"]`);
+    const title = (row?.querySelector('.link-title') as HTMLInputElement | null)?.value ?? link.title;
+    const url = (row?.querySelector('.link-url') as HTMLInputElement | null)?.value ?? link.url;
+    if (title.trim() === link.title && url.trim() === link.url) return;
+    try {
+      await dealsApi.updateLink(link.id, { title: title.trim(), url: url.trim() });
+      setLinksMsg(null);
+      await load();
+    } catch (e: any) {
+      setLinksMsg(e?.message || 'Failed to update banner.');
+    }
+  };
+
+  const handleRemoveLink = async (linkId: string) => {
+    try {
+      await dealsApi.removeLink(linkId);
+      setLinksMsg(null);
+      await load();
+    } catch (e: any) {
+      setLinksMsg(e?.message || 'Failed to remove banner.');
+    }
+  };
+
   /* ────────── open edit modal ────────── */
   const openEdit = () => {
     if (!deal) return;
@@ -1324,6 +1363,53 @@ export default function DealDetail() {
                           <CheckCircle2 size={12} />
                           {coverPreviewUrl ? 'New image uploaded — clients will see it after you save.' : 'Image uploaded.'}
                         </p>
+                      )}
+                    </div>
+                    {/* Инфо-баннеры: кликабельные ссылки на страницы с инфой по компании */}
+                    <div className="col-span-2">
+                      <label className="text-xs mb-1 block" style={{ color: '#8A8A93' }}>
+                        Info Banners <span style={{ color: '#55555E' }}>(clickable cards on the client deal page, max 4)</span>
+                      </label>
+                      {(deal.links || []).map((link) => (
+                        <div key={link.id} className="flex gap-2 mb-2" data-link-row={link.id}>
+                          <input
+                            className="link-title w-40"
+                            defaultValue={link.title}
+                            placeholder="Title"
+                            style={inpBase}
+                            {...inpFocus}
+                            onBlur={() => handleLinkBlur(link)}
+                          />
+                          <input
+                            className="link-url flex-1"
+                            defaultValue={link.url}
+                            placeholder="https://"
+                            style={inpBase}
+                            {...inpFocus}
+                            onBlur={() => handleLinkBlur(link)}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveLink(link.id)}
+                            className="px-3 rounded-lg text-xs font-semibold"
+                            style={{ color: '#EF4444', border: '1px dashed rgba(239,68,68,0.3)' }}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+                      {(deal.links || []).length < 4 && (
+                        <button
+                          type="button"
+                          onClick={handleAddLink}
+                          className="px-3 py-2 rounded-lg text-xs font-semibold"
+                          style={{ background: 'rgba(255,255,255,0.05)', color: '#8A8A93', border: '1px dashed rgba(255,255,255,0.15)' }}
+                        >
+                          + Add banner
+                        </button>
+                      )}
+                      {linksMsg && (
+                        <p className="text-xs mt-2" style={{ color: '#EF4444' }}>{linksMsg}</p>
                       )}
                     </div>
                     <div className="col-span-2"><label className="text-xs mb-1 block" style={{ color: '#8A8A93' }}>Admin Notes <span style={{ color: '#55555E' }}>(visible to admins only)</span></label><textarea value={editForm.adminNotes || ''} onChange={e => setEditForm({ ...editForm, adminNotes: e.target.value || null })} rows={4} placeholder="Important notes about this deal..." style={inpBase} {...inpFocus} /></div>

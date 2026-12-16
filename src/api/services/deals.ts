@@ -1,5 +1,6 @@
 import type {
   DealResponse,
+  DealLink,
   CreateDealPayload,
   ClientAllocationRequest,
   Reservation,
@@ -120,6 +121,30 @@ export const dealsApi = {
   /** URL отдачи обложки сделки (авторизованный эндпоинт, 302/signed). */
   coverUrl: (dealId: string, cacheBust?: string): string =>
     `${API_URL}/deals/${dealId}/cover${cacheBust ? `?t=${encodeURIComponent(cacheBust)}` : ''}`,
+
+  // ─── Info banner links (admin) ───
+  addLink: async (dealId: string, data: { title: string; url: string }): Promise<DealLink> => {
+    const res = await fetchWithAuth(`/deals/${dealId}/links`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return unwrap<DealLink>(res);
+  },
+
+  updateLink: async (linkId: string, data: { title?: string; url?: string }): Promise<DealLink> => {
+    const res = await fetchWithAuth(`/deals/links/${linkId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+    return unwrap<DealLink>(res);
+  },
+
+  removeLink: async (linkId: string): Promise<{ id: string }> => {
+    const res = await fetchWithAuth(`/deals/links/${linkId}`, {
+      method: 'DELETE',
+    });
+    return unwrap<{ id: string }>(res);
+  },
 
   delete: async (id: string): Promise<{ success: boolean }> => {
     const res = await fetchWithAuth(`/deals/${id}`, {
