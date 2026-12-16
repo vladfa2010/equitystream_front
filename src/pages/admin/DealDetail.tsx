@@ -295,30 +295,32 @@ export default function DealDetail() {
     });
   };
 
-  // Инфо-баннеры (внешние ссылки) — операции сразу на сервере, не ждём Save
+  // Инфо-баннеры (внешние ссылки) — операции сразу на сервере.
+  // Локальное состояние: БЕЗ load() после каждой правки — иначе страница
+  // перерисовывалась и модалка моргала при переходе между полями.
   const [linksMsg, setLinksMsg] = useState<string | null>(null);
+  const [editLinks, setEditLinks] = useState<{ id: string; title: string; url: string }[]>([]);
 
   const handleAddLink = async () => {
     if (!deal) return;
     try {
-      await dealsApi.addLink(deal.id, { title: 'Company info', url: 'https://инвестиционно.рф' });
+      const created = await dealsApi.addLink(deal.id, { title: 'Досье компании', url: 'https://инвестиционно.рф' });
+      setEditLinks(prev => [...prev, created]);
       setLinksMsg(null);
-      await load();
     } catch (e: any) {
       setLinksMsg(e?.message || 'Failed to add banner.');
     }
   };
 
   const handleLinkBlur = async (link: { id: string; title: string; url: string }) => {
-    if (!deal) return;
     const row = document.querySelector(`[data-link-row="${link.id}"]`);
     const title = (row?.querySelector('.link-title') as HTMLInputElement | null)?.value ?? link.title;
     const url = (row?.querySelector('.link-url') as HTMLInputElement | null)?.value ?? link.url;
     if (title.trim() === link.title && url.trim() === link.url) return;
     try {
-      await dealsApi.updateLink(link.id, { title: title.trim(), url: url.trim() });
+      const updated = await dealsApi.updateLink(link.id, { title: title.trim(), url: url.trim() });
+      setEditLinks(prev => prev.map(l => (l.id === link.id ? updated : l)));
       setLinksMsg(null);
-      await load();
     } catch (e: any) {
       setLinksMsg(e?.message || 'Failed to update banner.');
     }
@@ -327,8 +329,8 @@ export default function DealDetail() {
   const handleRemoveLink = async (linkId: string) => {
     try {
       await dealsApi.removeLink(linkId);
+      setEditLinks(prev => prev.filter(l => l.id !== linkId));
       setLinksMsg(null);
-      await load();
     } catch (e: any) {
       setLinksMsg(e?.message || 'Failed to remove banner.');
     }
@@ -366,6 +368,7 @@ export default function DealDetail() {
       return null;
     });
     setCoverError(null);
+    setEditLinks((deal.links || []).map((l: any) => ({ id: l.id, title: l.title, url: l.url })));
     setEditParticipants((deal.investments || []).map((inv: any) => ({
       investmentId: inv.id,
       userId: inv.userId,
@@ -1367,10 +1370,17 @@ export default function DealDetail() {
                     </div>
                     {/* Инфо-баннеры: кликабельные ссылки на страницы с инфой по компании */}
                     <div className="col-span-2">
-                      <label className="text-xs mb-1 block" style={{ color: '#8A8A93' }}>
+                      <label className="text-xs mb-2 block" style={{ color: '#8A8A93' }}>
                         Info Banners <span style={{ color: '#55555E' }}>(clickable cards on the client deal page, max 4)</span>
                       </label>
-                      {(deal.links || []).map((link) => (
+                      {editLinks.length > 0 && (
+                        <div className="flex gap-2 mb-1 px-0.5">
+                          <span className="w-40 text-[10px] uppercase tracking-wide" style={{ color: '#55555E' }}>Название</span>
+                          <span className="flex-1 text-[10px] uppercase tracking-wide" style={{ color: '#55555E' }}>Ссылка</span>
+                          <span className="w-[64px]" />
+                        </div>
+                      )}
+                      {editLinks.map((link) => (
                         <div key={link.id} className="flex gap-2 mb-2" data-link-row={link.id}>
                           <input
                             className="link-title w-40"
@@ -1398,7 +1408,7 @@ export default function DealDetail() {
                           </button>
                         </div>
                       ))}
-                      {(deal.links || []).length < 4 && (
+                      {editLinks.length < 4 && (
                         <button
                           type="button"
                           onClick={handleAddLink}
